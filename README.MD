@@ -42,6 +42,8 @@ One more thing regarding the callbacks, some are required to be called during th
 ### Renderer Modules
 The renderer modules were implemented with minor changes, such as omission of write-only variables, making calls to functions when result is not used, as well as addition of configuration file and reading values from it, which is useful in a few cases.
 
+The majority of the game textures - the environmental textures - are 8-bit palette textures, which aren't supported by the modern software I have, therefore I added conversion of palette-based textures to regular ARBG textures.
+
 #### DirectX 6
 The game has multiple DirectX 6 renderers available with slightly different design and capabilities. I added all of them, with appropriate patches for proper operation these days. The patches mostly include fixes to crashes caused by writing out of array bounds in a few places, and some tweaks to settings values, as well as configuration file support. Here are the DirectX 6 renderers:
 
@@ -49,11 +51,18 @@ The game has multiple DirectX 6 renderers available with slightly different desi
 2. `DirectX 6 A` is a renderer based on the original file `d3da.dll` version: 1999.05.10.1318 (6553.5.16.4888) that came with the original game in 1999.
 3. `DirectX 6 M` is a a renderer based on the DirectX 6 renderer `dx6a.dll` from the modern patch. Since the patch is a binary patch to the `DirectX 6 A`, I untangled it as well, for completeness.
 
+![AutoZone DirectX 6 Renderer](./Extras/DirectX63DS.png)
+![AutoZone DirectX 6 Renderer](./Extras/DirectX6A.png)
+![AutoZone DirectX 6 Renderer](./Extras/DirectX6M.png)
+
 #### DirectX 7
 The original game acquired DirectX 7 renderer with the patch 4.50 in 2001, which brought not only the new renderer, but also removed SafeDisk security features. The renderer is mostly unchanged, besides some extra checks to avoid crashes on modern systems.
 
 1. `DirectX 7 A` is a renderer based on the original file `d3da.dll` version: 2001.01.18.1651 (8193.1.24.5713) that came with the 4.50 patch in 2001.
 2. `DirectX 7 M` is a renderer based on the DirectX 7 renderer from the modern patch, which is a modified renderer `DirectX 7 A`.
+
+![AutoZone DirectX 76 Renderer](./Extras/DirectX7A.png)
+![AutoZone DirectX 7 Renderer](./Extras/DirectX7M.png)
 
 ## Similar Projects
 ### Predecessors
@@ -74,4 +83,5 @@ The original game acquired DirectX 7 renderer with the patch 4.50 in 2001, which
 1. This is not a complete game. Please purchase software you like!
 2. The source code in this repository is mostly produced by reverse engineering the original binaries. There are a couple of exceptions for reverse engineering under DMCA -- documentation, interoperability, fair use. See goals section for the interoperability and fair use cases. The documentation is needed to support those. Also please see an article about [software preservation](https://en.wikipedia.org/wiki/Digital_preservation).
 3. Need For Speed, Need For Speed: High Stakes, DirectX, OpenGL, Vulkan, and others are trademarks of their respective owners.
+
 
