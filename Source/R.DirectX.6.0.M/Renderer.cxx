@@ -282,7 +282,7 @@ namespace RendererModule
     }
 
     // 0x600096a0
-    u32 ClearRendererViewPort(const u32 x0, const u32 y0, const u32 x1, const u32 y1)
+    u32 ClearRendererViewPort(const s32 x0, const s32 y0, const s32 x1, const s32 y1)
     {
         D3DRECT rect;
 
@@ -1790,33 +1790,58 @@ namespace RendererModule
         s32 count = INVALID_TEXTURE_FORMAT_COUNT;
         State.DX.Device->EnumTextureFormats(EnumerateRendererDeviceTextureFormats, &count);
 
-        State.Textures.Formats.Indexes[0] = INVALID_TEXTURE_FORMAT_INDEX;
-        State.Textures.Formats.Indexes[1] = AcquireRendererDeviceTextureFormatIndex(4, 0, 0, 0, 0, FALSE);
-        State.Textures.Formats.Indexes[2] = AcquireRendererDeviceTextureFormatIndex(8, 0, 0, 0, 0, FALSE);
-        State.Textures.Formats.Indexes[3] = AcquireRendererDeviceTextureFormatIndex(0, 1, 5, 5, 5, FALSE);
-        State.Textures.Formats.Indexes[4] = AcquireRendererDeviceTextureFormatIndex(0, 0, 5, 6, 5, FALSE);
-        State.Textures.Formats.Indexes[5] = AcquireRendererDeviceTextureFormatIndex(0, 0, 8, 8, 8, FALSE);
-        State.Textures.Formats.Indexes[6] = AcquireRendererDeviceTextureFormatIndex(0, 8, 8, 8, 8, FALSE);
-        State.Textures.Formats.Indexes[7] = AcquireRendererDeviceTextureFormatIndex(0, 4, 4, 4, 4, FALSE);
-        State.Textures.Formats.Indexes[12] = AcquireRendererDeviceTextureFormatIndex(0, 0, 0, 0, 0, TRUE);
+        State.Textures.Formats.Indexes[RENDERER_PIXEL_FORMAT_NONE] = INVALID_TEXTURE_FORMAT_INDEX;
+        State.Textures.Formats.Indexes[RENDERER_PIXEL_FORMAT_P4] =
+            AcquireRendererDeviceTextureFormatIndex(4, 0, 0, 0, 0, FALSE);
+        State.Textures.Formats.Indexes[RENDERER_PIXEL_FORMAT_P8] =
+            AcquireRendererDeviceTextureFormatIndex(8, 0, 0, 0, 0, FALSE);
+        State.Textures.Formats.Indexes[RENDERER_PIXEL_FORMAT_R5G5B5] =
+            AcquireRendererDeviceTextureFormatIndex(0, 1, 5, 5, 5, FALSE);
+        State.Textures.Formats.Indexes[RENDERER_PIXEL_FORMAT_R5G6B5] =
+            AcquireRendererDeviceTextureFormatIndex(0, 0, 5, 6, 5, FALSE);
+        State.Textures.Formats.Indexes[RENDERER_PIXEL_FORMAT_R8G8B8] =
+            AcquireRendererDeviceTextureFormatIndex(0, 0, 8, 8, 8, FALSE);
+        State.Textures.Formats.Indexes[RENDERER_PIXEL_FORMAT_A8R8G8B8] =
+            AcquireRendererDeviceTextureFormatIndex(0, 8, 8, 8, 8, FALSE);
+        State.Textures.Formats.Indexes[RENDERER_PIXEL_FORMAT_R4G4B4] =
+            AcquireRendererDeviceTextureFormatIndex(0, 4, 4, 4, 4, FALSE);
+        State.Textures.Formats.Indexes[RENDERER_PIXEL_FORMAT_DXT1] =
+            AcquireRendererDeviceTextureFormatIndex(0, 0, 0, 0, 0, TRUE);
 
-        RendererTextureFormatStates[0] = 0; // TODO
-        RendererTextureFormatStates[1] = State.Textures.Formats.Indexes[1] != INVALID_TEXTURE_FORMAT_INDEX;
-        RendererTextureFormatStates[2] = State.Textures.Formats.Indexes[2] != INVALID_TEXTURE_FORMAT_INDEX;
-        RendererTextureFormatStates[4] = State.Textures.Formats.Indexes[4] != INVALID_TEXTURE_FORMAT_INDEX;
-        RendererTextureFormatStates[5] = State.Textures.Formats.Indexes[5] != INVALID_TEXTURE_FORMAT_INDEX;
-        RendererTextureFormatStates[6] = State.Textures.Formats.Indexes[6] != INVALID_TEXTURE_FORMAT_INDEX;
-        RendererTextureFormatStates[7] = State.Textures.Formats.Indexes[7] != INVALID_TEXTURE_FORMAT_INDEX;
-        RendererTextureFormatStates[12] = State.Textures.Formats.Indexes[12] != INVALID_TEXTURE_FORMAT_INDEX;
-
-        if (State.Textures.Formats.Indexes[3] == INVALID_TEXTURE_FORMAT_INDEX)
+#ifdef SUPPORT_PALETTE_TEXTURES
+        if (State.Textures.Formats.Indexes[RENDERER_PIXEL_FORMAT_P8] == INVALID_TEXTURE_FORMAT_INDEX)
         {
-            State.Textures.Formats.Indexes[3] = AcquireRendererDeviceTextureFormatIndex(0, 0, 5, 5, 5, FALSE);
-            RendererTextureFormatStates[3] = (State.Textures.Formats.Indexes[3] != INVALID_TEXTURE_FORMAT_INDEX) ? 5 : 0; // TODO
+            State.Textures.Formats.Indexes[RENDERER_PIXEL_FORMAT_P8] =
+                State.Textures.Formats.Indexes[RENDERER_PIXEL_FORMAT_R5G5B5];
+        }
+#endif
+
+        RendererTextureFormatStates[RENDERER_PIXEL_FORMAT_NONE] = 0; // TODO
+        RendererTextureFormatStates[RENDERER_PIXEL_FORMAT_P4] =
+            State.Textures.Formats.Indexes[RENDERER_PIXEL_FORMAT_P4] != INVALID_TEXTURE_FORMAT_INDEX;
+        RendererTextureFormatStates[RENDERER_PIXEL_FORMAT_P8] =
+            State.Textures.Formats.Indexes[RENDERER_PIXEL_FORMAT_P8] != INVALID_TEXTURE_FORMAT_INDEX;
+        RendererTextureFormatStates[RENDERER_PIXEL_FORMAT_R5G6B5] =
+            State.Textures.Formats.Indexes[RENDERER_PIXEL_FORMAT_R5G6B5] != INVALID_TEXTURE_FORMAT_INDEX;
+        RendererTextureFormatStates[RENDERER_PIXEL_FORMAT_R8G8B8] =
+            State.Textures.Formats.Indexes[RENDERER_PIXEL_FORMAT_R8G8B8] != INVALID_TEXTURE_FORMAT_INDEX;
+        RendererTextureFormatStates[RENDERER_PIXEL_FORMAT_A8R8G8B8] =
+            State.Textures.Formats.Indexes[RENDERER_PIXEL_FORMAT_A8R8G8B8] != INVALID_TEXTURE_FORMAT_INDEX;
+        RendererTextureFormatStates[RENDERER_PIXEL_FORMAT_R4G4B4] =
+            State.Textures.Formats.Indexes[RENDERER_PIXEL_FORMAT_R4G4B4] != INVALID_TEXTURE_FORMAT_INDEX;
+        RendererTextureFormatStates[RENDERER_PIXEL_FORMAT_DXT1] =
+            State.Textures.Formats.Indexes[RENDERER_PIXEL_FORMAT_DXT1] != INVALID_TEXTURE_FORMAT_INDEX;
+
+        if (State.Textures.Formats.Indexes[RENDERER_PIXEL_FORMAT_R5G5B5] == INVALID_TEXTURE_FORMAT_INDEX)
+        {
+            State.Textures.Formats.Indexes[RENDERER_PIXEL_FORMAT_R5G5B5] =
+                AcquireRendererDeviceTextureFormatIndex(0, 0, 5, 5, 5, FALSE);
+            RendererTextureFormatStates[RENDERER_PIXEL_FORMAT_R5G5B5] =
+                (State.Textures.Formats.Indexes[RENDERER_PIXEL_FORMAT_R5G5B5] != INVALID_TEXTURE_FORMAT_INDEX) ? 5 : 0; // TODO
         }
         else
         {
-            RendererTextureFormatStates[3] = 1; // TODO
+            RendererTextureFormatStates[RENDERER_PIXEL_FORMAT_R5G5B5] = 1; // TODO
         }
     }
 
@@ -2248,6 +2273,14 @@ namespace RendererModule
     {
         if (State.Lambdas.ReleaseMemory != NULL) { return State.Lambdas.ReleaseMemory(tex); }
 
+#ifdef SUPPORT_PALETTE_TEXTURES
+        if (tex->IsPalette)
+        {
+            if (tex->Pixels != NULL) { free(tex->Pixels); }
+            if (tex->PalettePixels != NULL) { free(tex->PalettePixels); }
+        }
+#endif
+
         free(tex);
 
         return RENDERER_MODULE_SUCCESS;
@@ -2293,7 +2326,7 @@ namespace RendererModule
             desc.dwHeight = tex->Height;
             desc.dwWidth = tex->Width;
 
-            if (tex->FormatIndexValue == RENDERER_PIXEL_FORMAT_DXT1)
+            if (tex->Format == RENDERER_PIXEL_FORMAT_DXT1)
             {
                 ZeroMemory(&desc.ddpfPixelFormat, sizeof(DDPIXELFORMAT));
 
@@ -2365,7 +2398,7 @@ namespace RendererModule
 
             desc.dwTextureStage = tex->Stage;
 
-            if (tex->FormatIndexValue == RENDERER_PIXEL_FORMAT_DXT1)
+            if (tex->Format == RENDERER_PIXEL_FORMAT_DXT1)
             {
                 ZeroMemory(&desc.ddpfPixelFormat, sizeof(DDPIXELFORMAT));
 
@@ -2522,7 +2555,7 @@ namespace RendererModule
 
             desc.dwSize = sizeof(DDSURFACEDESC2);
 
-            if (tex->FormatIndexValue == RENDERER_PIXEL_FORMAT_DXT1) { desc.dwFlags = DDSD_LINEARSIZE; }
+            if (tex->Format == RENDERER_PIXEL_FORMAT_DXT1) { desc.dwFlags = DDSD_LINEARSIZE; }
 
             if (surface->GetSurfaceDesc(&desc) != DD_OK)
             {
@@ -2591,12 +2624,73 @@ namespace RendererModule
     // 0x6000a9c0
     BOOL UpdateRendererTexture(RendererTexture* tex, const u32* pixels, const u32* palette)
     {
+#ifdef SUPPORT_PALETTE_TEXTURES
+        if (tex->IsPalette)
+        {
+            BOOL update = FALSE;
+
+            if (palette != NULL)
+            {
+                update = TRUE;
+                for (u32 x = 0; x < MAX_TEXTURE_PALETTE_COLOR_COUNT; x++)
+                {
+                    tex->PaletteEntries[x].peRed = (u8)RGBA_GETRED(palette[x]);
+                    tex->PaletteEntries[x].peGreen = (u8)RGBA_GETGREEN(palette[x]);
+                    tex->PaletteEntries[x].peBlue = (u8)RGBA_GETBLUE(palette[x]);
+                    tex->PaletteEntries[x].peFlags = (u8)RGBA_GETALPHA(palette[x]);
+                }
+            }
+
+            if (pixels != NULL)
+            {
+                update = TRUE;
+                const u32 length = tex->Width * tex->Height;
+                CopyMemory(tex->PalettePixels, pixels, length);
+            }
+
+            if (update)
+            {
+                const u32 length = tex->Width * tex->Height;
+
+                for (u32 x = 0; x < length; x++)
+                {
+                    const u32 indx = tex->PalettePixels[x];
+
+                    if (indx != 255)
+                    {
+                        const u32 a = tex->PaletteEntries[indx].peFlags;
+                        const u32 r = tex->PaletteEntries[indx].peRed;
+                        const u32 g = tex->PaletteEntries[indx].peGreen;
+                        const u32 b = tex->PaletteEntries[indx].peBlue;
+
+                        // 1555
+                        tex->Pixels[x] = a == 0
+                            ? 0x0000
+                            : (0x8000 | ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3));
+                    }
+                }
+
+                tex->Descriptor.dwFlags = DDSD_LPSURFACE;
+                tex->Descriptor.lpSurface = (void*)tex->Pixels;
+
+                if (tex->Surface1->SetSurfaceDesc(&tex->Descriptor, 0) != DD_OK) { return FALSE; }
+
+                if (State.Scene.IsActive) { AttemptRenderScene(); }
+
+                tex->Surface2->Blt(NULL, tex->Surface1, NULL, DDBLT_WAIT, NULL);
+            }
+
+            if (tex->MipMapCount != 0) { UpdateRendererTexture(tex, pixels); }
+
+            return TRUE;
+        }
+#endif
+
         if (pixels != NULL)
         {
-            tex->Descriptor.lpSurface = tex->FormatIndexValue == RENDERER_PIXEL_FORMAT_DXT1
-                ? (void*)(((addr)pixels) + RENDERER_MODULE_TEXTURE_DXT_FORMAT_OFFSET) : (void*)pixels;
-
             tex->Descriptor.dwFlags = DDSD_LPSURFACE;
+            tex->Descriptor.lpSurface = tex->Format == RENDERER_PIXEL_FORMAT_DXT1
+                ? (void*)(((addr)pixels) + RENDERER_MODULE_TEXTURE_DXT_FORMAT_OFFSET) : (void*)pixels;
 
             if (tex->Surface1->SetSurfaceDesc(&tex->Descriptor, 0) != DD_OK) { return FALSE; }
 
@@ -2605,7 +2699,7 @@ namespace RendererModule
             tex->Surface2->Blt(NULL, tex->Surface1, NULL, DDBLT_WAIT, NULL);
         }
 
-        if (palette != NULL && tex->IsPalette)
+        if (palette != NULL && tex->Options != RENDERER_TEXTURE_OPTIONS_NONE)
         {
             PALETTEENTRY entries[MAX_TEXTURE_PALETTE_COLOR_COUNT];
 
@@ -2622,7 +2716,7 @@ namespace RendererModule
             if (tex->Texture2->PaletteChanged(0, tex->Colors) != DD_OK) { return FALSE; }
         }
 
-        if (tex->MipMapCount != 0) { UpdateRendererTexture(tex, pixels); };
+        if (tex->MipMapCount != 0) { UpdateRendererTexture(tex, pixels); }
 
         return TRUE;
     }
@@ -2687,16 +2781,16 @@ namespace RendererModule
 
                 if (pitch == tex->Descriptor.lPitch)
                 {
-                    tex->Descriptor.lpSurface = tex->FormatIndexValue == RENDERER_PIXEL_FORMAT_DXT1
-                        ? (void*)(((addr)pixels) + (addr)(offset + 8)) // TOOD
+                    tex->Descriptor.lpSurface = tex->Format == RENDERER_PIXEL_FORMAT_DXT1
+                        ? (void*)(((addr)pixels) + (addr)(offset + RENDERER_MODULE_TEXTURE_DXT_FORMAT_OFFSET))
                         : (void*)(((addr)pixels) + (addr)offset);
                 }
                 else
                 {
                     if (data == NULL)
                     {
-                        data = tex->FormatIndexValue == RENDERER_PIXEL_FORMAT_DXT1
-                            ? (u32*)(((addr)pixels) + (addr)(offset + 8)) // TOOD
+                        data = tex->Format == RENDERER_PIXEL_FORMAT_DXT1
+                            ? (u32*)(((addr)pixels) + (addr)(offset + RENDERER_MODULE_TEXTURE_DXT_FORMAT_OFFSET))
                             : (u32*)(((addr)pixels) + (addr)offset);
                     }
 
@@ -2936,7 +3030,7 @@ namespace RendererModule
 
             if (State.Settings.IsFogActive && State.Settings.FogState == RENDERER_MODULE_FOG_ACTIVE_ALPHAS)
             {
-                vertex->Specular = ((u32)RendererFogAlphas[(u32)(vertex->XYZ.Z * 255.0f)]) << 24;
+                vertex->Specular = ((u32)RendererFogAlphas[(u32)(vertex->RHW * 255.0f)]) << 24;
             }
 
             vertex->XYZ.Z = RendererDepthBias + vertex->XYZ.Z;
@@ -2964,7 +3058,7 @@ namespace RendererModule
 
             if (State.Settings.IsFogActive && State.Settings.FogState == RENDERER_MODULE_FOG_ACTIVE_ALPHAS)
             {
-                vertex->Specular = ((u32)RendererFogAlphas[(u32)(vertex->XYZ.Z * 255.0f)]) << 24;
+                vertex->Specular = ((u32)RendererFogAlphas[(u32)(vertex->RHW * 255.0f)]) << 24;
             }
 
             vertex->XYZ.Z = RendererDepthBias + vertex->XYZ.Z;
@@ -2992,7 +3086,7 @@ namespace RendererModule
 
                 if (State.Settings.IsFogActive && State.Settings.FogState == RENDERER_MODULE_FOG_ACTIVE_ALPHAS)
                 {
-                    vertex->Specular = ((u32)RendererFogAlphas[(u32)(vertex->XYZ.Z * 255.0f)]) << 24;
+                    vertex->Specular = ((u32)RendererFogAlphas[(u32)(vertex->RHW * 255.0f)]) << 24;
                 }
 
                 vertex->XYZ.Z = RendererDepthBias + vertex->XYZ.Z;
@@ -3012,7 +3106,7 @@ namespace RendererModule
 
                 if (State.Settings.IsFogActive && State.Settings.FogState == RENDERER_MODULE_FOG_ACTIVE_ALPHAS)
                 {
-                    vertex->Specular = ((u32)RendererFogAlphas[(u32)(vertex->XYZ.Z * 255.0f)]) << 24;
+                    vertex->Specular = ((u32)RendererFogAlphas[(u32)(vertex->RHW * 255.0f)]) << 24;
                 }
 
                 vertex->XYZ.Z = RendererDepthBias + vertex->XYZ.Z;
@@ -3032,7 +3126,7 @@ namespace RendererModule
 
                 if (State.Settings.IsFogActive && State.Settings.FogState == RENDERER_MODULE_FOG_ACTIVE_ALPHAS)
                 {
-                    vertex->Specular = ((u32)RendererFogAlphas[(u32)(vertex->XYZ.Z * 255.0f)]) << 24;
+                    vertex->Specular = ((u32)RendererFogAlphas[(u32)(vertex->RHW * 255.0f)]) << 24;
                 }
 
                 vertex->XYZ.Z = RendererDepthBias + vertex->XYZ.Z;
@@ -3052,7 +3146,7 @@ namespace RendererModule
 
                 if (State.Settings.IsFogActive && State.Settings.FogState == RENDERER_MODULE_FOG_ACTIVE_ALPHAS)
                 {
-                    vertex->Specular = ((u32)RendererFogAlphas[(u32)(vertex->XYZ.Z * 255.0f)]) << 24;
+                    vertex->Specular = ((u32)RendererFogAlphas[(u32)(vertex->RHW * 255.0f)]) << 24;
                 }
 
                 vertex->XYZ.Z = RendererDepthBias + vertex->XYZ.Z;
@@ -3104,7 +3198,7 @@ namespace RendererModule
 
                 if (State.Settings.IsFogActive && State.Settings.FogState == RENDERER_MODULE_FOG_ACTIVE_ALPHAS)
                 {
-                    vertex->Specular = ((u32)RendererFogAlphas[(u32)(vertex->XYZ.Z * 255.0f)]) << 24;
+                    vertex->Specular = ((u32)RendererFogAlphas[(u32)(vertex->RHW * 255.0f)]) << 24;
                 }
 
                 vertex->XYZ.Z = RendererDepthBias + vertex->XYZ.Z;
@@ -3124,7 +3218,7 @@ namespace RendererModule
 
                 if (State.Settings.IsFogActive && State.Settings.FogState == RENDERER_MODULE_FOG_ACTIVE_ALPHAS)
                 {
-                    vertex->Specular = ((u32)RendererFogAlphas[(u32)(vertex->XYZ.Z * 255.0f)]) << 24;
+                    vertex->Specular = ((u32)RendererFogAlphas[(u32)(vertex->RHW * 255.0f)]) << 24;
                 }
 
                 vertex->XYZ.Z = RendererDepthBias + vertex->XYZ.Z;
@@ -3144,7 +3238,7 @@ namespace RendererModule
 
                 if (State.Settings.IsFogActive && State.Settings.FogState == RENDERER_MODULE_FOG_ACTIVE_ALPHAS)
                 {
-                    vertex->Specular = ((u32)RendererFogAlphas[(u32)(vertex->XYZ.Z * 255.0f)]) << 24;
+                    vertex->Specular = ((u32)RendererFogAlphas[(u32)(vertex->RHW * 255.0f)]) << 24;
                 }
 
                 vertex->XYZ.Z = RendererDepthBias + vertex->XYZ.Z;
@@ -3182,7 +3276,7 @@ namespace RendererModule
 
                 if (State.Settings.IsFogActive && State.Settings.FogState == RENDERER_MODULE_FOG_ACTIVE_ALPHAS)
                 {
-                    vertex->Specular = ((u32)RendererFogAlphas[(u32)(vertex->XYZ.Z * 255.0f)]) << 24;
+                    vertex->Specular = ((u32)RendererFogAlphas[(u32)(vertex->RHW * 255.0f)]) << 24;
                 }
 
                 vertex->XYZ.Z = RendererDepthBias + vertex->XYZ.Z;
@@ -3238,7 +3332,7 @@ namespace RendererModule
 
                 if (State.Settings.IsFogActive && State.Settings.FogState == RENDERER_MODULE_FOG_ACTIVE_ALPHAS)
                 {
-                    vertex->Specular = ((u32)RendererFogAlphas[(u32)(vertex->XYZ.Z * 255.0f)]) << 24;
+                    vertex->Specular = ((u32)RendererFogAlphas[(u32)(vertex->RHW * 255.0f)]) << 24;
                 }
 
                 vertex->XYZ.Z = RendererDepthBias + vertex->XYZ.Z;

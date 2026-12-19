@@ -1,5 +1,5 @@
 /*
-Copyright (c) 2023 - 2024 Americus Maximus
+Copyright (c) 2023 - 2026 Americus Maximus
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -65,11 +65,10 @@ SOFTWARE.
 #define MAX_TEXTURE_STATE_STATE_COUNT 120
 #define MAX_UNKNOWN_COUNT (MAX_ACTIVE_UNKNOWN_COUNT + 2)
 #define MAX_USABLE_TEXTURE_FORMAT_COUNT (MAX_ACTIVE_USABLE_TEXTURE_FORMAT_COUNT + 2)
-#define MAX_USABLE_TEXTURE_FORMAT_INDEX_COUNT 32
 #define MAX_VERTEX_COUNT 32768
 #define MAX_WINDOW_COUNT 65536
 #define MIN_DEVICE_AVAIABLE_VIDEO_MEMORY (16 * 1024 * 1024) /* ORIGINAL: 0x200000 (2 MB) */
-#define WINDOW_OFFSET 8
+#define MIN_WINDOW_INDEX 8
 
 #define RENDERER_CULL_MODE_CLOCK_WISE           0x00000000
 #define RENDERER_CULL_MODE_NONE                 0x00000001
@@ -96,12 +95,12 @@ namespace Renderer
         s32 Unk00; // TODO
         u32 Width;
         u32 Height;
-        s32 FormatIndexValue; // TODO
-        u32 IsPalette;
+        u32 Format;
+        u32 Options;
         s32 MipMapCount;
         u32 Stage;
         RendererTexture* Previous;
-        u32 UnknownFormatIndexValue; // TODO
+        u32 Bytes;
         s32 FormatIndex; // TODO
         u32 MemoryType;
         BOOL Is16Bit;
@@ -110,6 +109,13 @@ namespace Renderer
         IDirectDrawPalette* Palette;
         DDSURFACEDESC2 Descriptor;
         u32 Colors;
+
+#ifdef SUPPORT_PALETTE_TEXTURES
+        BOOL IsPalette;
+        PALETTEENTRY PaletteEntries[MAX_TEXTURE_PALETTE_COLOR_COUNT];
+        u8* PalettePixels;
+        u16* Pixels;
+#endif
     };
 }
 
@@ -146,7 +152,7 @@ namespace RendererModule
         u32 DXTT; // Type
         u32 DXTN; // Name
     };
-    
+
     struct TextureStage
     {
         s32 Unk01; // TODO
@@ -404,12 +410,12 @@ namespace RendererModule
 
         struct
         {
-            u32 Count; // 0x60058884
-            BOOL Illegal; // 0x60058888
+            u32 Count;      // 0x60058884
+            BOOL Illegal;   // 0x60058888
 
             Renderer::RendererTexture* Current; // 0x60058e2c
 
-            Renderer::RendererTexture* Recent; // 0x60018858
+            Renderer::RendererTexture* Recent;  // 0x60018858
 
             TextureStage Stages[MAX_TEXTURE_STAGE_COUNT]; // 0x6005a940
 
@@ -417,16 +423,16 @@ namespace RendererModule
 
             struct
             {
-                u32 Count; // 0x6005a840
+                u32 Count;      // 0x6005a840
 
-                TextureFormat Formats[MAX_TEXTURE_FORMAT_COUNT]; // 0x60059440
-                s32 Indexes[MAX_USABLE_TEXTURE_FORMAT_INDEX_COUNT]; // 0x6005a860
+                TextureFormat Formats[MAX_TEXTURE_FORMAT_COUNT];    // 0x60059440
+                s32 Indexes[MAX_USABLE_TEXTURE_FORMAT_COUNT];       // 0x6005a860
 
                 struct
                 {
                     u32 Count; // 0x600186e8
 
-                    u32 Formats[MAX_TEXTURE_DEPTH_FORMAT_COUNT]; // 0x6007b840
+                    u32 Formats[MAX_TEXTURE_DEPTH_FORMAT_COUNT];    // 0x6007b840
                 } Depth;
             } Formats;
         } Textures;
@@ -493,7 +499,7 @@ namespace RendererModule
     HRESULT CALLBACK EnumerateRendererDeviceTextureFormats(LPDDPIXELFORMAT format, LPVOID context);
     inline u32 AcquireNormal(const f32x3* a, const f32x3* b, const f32x3* c) { const s32 value = (s32)((b->X - a->X) * (c->Y - a->Y) - (c->X - a->X) * (b->Y - a->Y)); return *(u32*)&value; }
     Renderer::RendererTexture* AllocateRendererTexture(const u32 size);
-    Renderer::RendererTexture* AllocateRendererTexture(const u32 width, const u32 height, const u32 format, const BOOL palette, const u32 state, const BOOL destination);
+    Renderer::RendererTexture* AllocateRendererTexture(const u32 width, const u32 height, const u32 format, const u32 options, const u32 state, const BOOL destination);
     Renderer::RendererTexture* InitializeRendererTexture(void);
     RendererModuleWindowLock* RendererLock(const u32 mode);
     s32 AcquireRendererDeviceTextureFormatIndex(const u32 palette, const u32 alpha, const u32 red, const u32 green, const u32 blue, const u32 dxtf, const u32 dxtt);
@@ -503,7 +509,7 @@ namespace RendererModule
     u32 AcquireDirectDrawDeviceCount(GUID** uids, HMONITOR** monitors, const char* section);
     u32 AcquirePixelFormat(const DDPIXELFORMAT* format);
     u32 AcquireRendererDeviceCount(void);
-    u32 ClearRendererViewPort(const u32 x0, const u32 y0, const u32 x1, const u32 y1, const BOOL window);
+    u32 ClearRendererViewPort(const s32 x0, const s32 y0, const s32 x1, const s32 y1, const BOOL window);
     u32 DisposeRendererTexture(Renderer::RendererTexture* tex);
     u32 InitializeRendererDevice(void);
     u32 InitializeRendererDeviceAcceleration(void);

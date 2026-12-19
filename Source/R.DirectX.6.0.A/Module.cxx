@@ -1,5 +1,5 @@
 /*
-Copyright (c) 2023 - 2024 Americus Maximus
+Copyright (c) 2023 - 2026 Americus Maximus
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -397,7 +397,7 @@ namespace RendererModule
     // a.k.a. THRASH_readrect
     DLLAPI u32 STDCALLAPI ReadRectangle(const u32 x, const u32 y, const u32 width, const u32 height, u32* pixels)
     {
-        RendererModuleWindowLock* state = LockGameWindow();
+        const RendererModuleWindowLock* state = LockGameWindow();
 
         if (state == NULL) { return RENDERER_MODULE_FAILURE; }
 
@@ -833,8 +833,8 @@ namespace RendererModule
             }
             case RENDERER_MODULE_FOG_ACTIVE_LINEAR:
             {
-                State.Settings.IsFogActive = FALSE;
                 State.Settings.FogState = RENDERER_MODULE_FOG_ACTIVE_LINEAR;
+                State.Settings.IsFogActive = FALSE;
 
                 SelectRendererState(D3DRENDERSTATE_FOGTABLEMODE, D3DFOG_LINEAR);
                 SelectRendererState(D3DRENDERSTATE_FOGCOLOR, RendererFogColor);
@@ -846,8 +846,8 @@ namespace RendererModule
             }
             case RENDERER_MODULE_FOG_ACTIVE_EXP:
             {
-                State.Settings.IsFogActive = FALSE;
                 State.Settings.FogState = RENDERER_MODULE_FOG_ACTIVE_EXP;
+                State.Settings.IsFogActive = FALSE;
 
                 SelectRendererState(D3DRENDERSTATE_FOGTABLEMODE, D3DFOG_EXP);
                 SelectRendererState(D3DRENDERSTATE_FOGCOLOR, RendererFogColor);
@@ -859,8 +859,8 @@ namespace RendererModule
             }
             case RENDERER_MODULE_FOG_ACTIVE_EXP2:
             {
-                State.Settings.IsFogActive = FALSE;
                 State.Settings.FogState = RENDERER_MODULE_FOG_ACTIVE_EXP2;
+                State.Settings.IsFogActive = FALSE;
 
                 SelectRendererState(D3DRENDERSTATE_FOGTABLEMODE, D3DFOG_EXP2);
                 SelectRendererState(D3DRENDERSTATE_FOGCOLOR, RendererFogColor);
@@ -1364,7 +1364,7 @@ namespace RendererModule
             result->IsColorBlending = State.Device.Capabilities.IsColorBlending;
             result->IsSpecularBlending = State.Device.Capabilities.IsSpecularBlending;
 
-            return (addr)result;
+            return (u32)result;
         }
         case RENDERER_MODULE_STATE_SELECT_SOURCE_BLEND_STATE:
         {
@@ -1605,7 +1605,7 @@ namespace RendererModule
 
     // 0x60005880
     // a.k.a. THRASH_talloc
-    DLLAPI RendererTexture* STDCALLAPI AllocateTexture(const u32 width, const u32 height, const u32 format, const BOOL palette, const u32 state)
+    DLLAPI RendererTexture* STDCALLAPI AllocateTexture(const u32 width, const u32 height, const u32 format, const u32 options, const u32 state)
     {
         State.Textures.Count = State.Textures.Count + 1;
 
@@ -1616,9 +1616,9 @@ namespace RendererModule
         tex->Width = width;
         tex->Height = height;
 
-        tex->UnknownFormatIndexValue = UnknownFormatValues[format];
+        tex->Bytes = PixelFormatByteCount[format];
         tex->FormatIndex = State.Textures.Formats.Indexes[format];
-        tex->FormatIndexValue = format;
+        tex->Format = format;
 
         tex->Stage = 0;
         tex->MipMapCount = 0;
@@ -1642,7 +1642,45 @@ namespace RendererModule
 
         tex->Is16Bit = (format == RENDERER_PIXEL_FORMAT_R5G5B5 || format == RENDERER_PIXEL_FORMAT_R4G4B4);
 
-        tex->IsPalette = palette;
+#ifdef SUPPORT_PALETTE_TEXTURES
+        if (options != RENDERER_TEXTURE_OPTIONS_NONE)
+        {
+            tex->IsPalette = TRUE;
+
+            const u32 length = tex->Width * tex->Height;
+
+            tex->PalettePixels = (u8*)malloc(length);
+            if (tex->PalettePixels == NULL)
+            {
+                ReleaseRendererTexture(tex);
+                return NULL;
+            }
+
+            tex->Pixels = (u16*)malloc(length * sizeof(u16));
+
+            if (tex->Pixels == NULL)
+            {
+                ReleaseRendererTexture(tex);
+                return NULL;
+            }
+
+            ZeroMemory(tex->PalettePixels, length);
+            ZeroMemory(tex->Pixels, length * sizeof(u16));
+
+            tex->Options = RENDERER_TEXTURE_OPTIONS_NONE;
+        }
+        else
+        {
+            tex->IsPalette = FALSE;
+            tex->Pixels = NULL;
+            tex->PalettePixels = NULL;
+        }
+        
+        ZeroMemory(tex->PaletteEntries, MAX_TEXTURE_PALETTE_COLOR_COUNT * sizeof(PALETTEENTRY));
+#else
+        tex->Options = options;
+#endif
+
         tex->MemoryType = RENDERER_MODULE_TEXTURE_LOCATION_SYSTEM_MEMORY;
 
         tex->Surface1 = NULL;
@@ -1693,11 +1731,11 @@ namespace RendererModule
             if (State.Textures.Current->Texture2 != NULL) { State.Textures.Current->Texture2->Release(); }
             if (State.Textures.Current->Palette != NULL) { State.Textures.Current->Palette->Release(); }
 
-            RendererTexture* tex = State.Textures.Current;
+            RendererTexture* prev = State.Textures.Current->Previous;
 
-            State.Textures.Current = State.Textures.Current->Previous;
+            ReleaseRendererTexture(State.Textures.Current);
 
-            ReleaseRendererTexture(tex);
+            State.Textures.Current = prev;
         }
 
         State.Textures.Current = NULL;
@@ -1769,7 +1807,7 @@ namespace RendererModule
     // a.k.a. THRASH_writerect
     DLLAPI u32 STDCALLAPI WriteRectangle(const u32 x, const u32 y, const u32 width, const u32 height, const u32* pixels)
     {
-        RendererModuleWindowLock* state = LockGameWindow();
+        const RendererModuleWindowLock* state = LockGameWindow();
 
         if (state == NULL) { return RENDERER_MODULE_FAILURE; }
 

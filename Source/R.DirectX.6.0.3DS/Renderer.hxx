@@ -1,5 +1,5 @@
 /*
-Copyright (c) 2023 - 2024 Americus Maximus
+Copyright (c) 2023 - 2026 Americus Maximus
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -79,10 +79,10 @@ namespace Renderer
     {
         u32 Width;
         u32 Height;
-        u32 UnknownFormatIndexValue; // TODO
-        s32 FormatIndex; // TODO
-        s32 FormatIndexValue; // TODO
-        BOOL IsPalette;
+        u32 Bytes;
+        s32 FormatIndex;
+        u32 Format;
+        u32 Options;
         u32 MipMapCount;
         RendererTexture* Previous;
         u32 MemoryType;
@@ -94,6 +94,13 @@ namespace Renderer
         IDirectDrawPalette* Palette;
         DDSURFACEDESC2 Descriptor;
         u32 Colors;
+
+#ifdef SUPPORT_PALETTE_TEXTURES
+        BOOL IsPalette;
+        PALETTEENTRY PaletteEntries[MAX_TEXTURE_PALETTE_COLOR_COUNT];
+        u8* PalettePixels;
+        u16* Pixels;
+#endif
     };
 }
 
@@ -321,7 +328,7 @@ namespace RendererModule
     s32 InitializeRendererTextureDetails(Renderer::RendererTexture* tex);
     u32 AcquirePixelFormat(const DDPIXELFORMAT* format);
     u32 AcquireRendererDeviceCount(void);
-    u32 ClearRendererViewPort(const u32 x0, const u32 y0, const u32 x1, const u32 y1);
+    u32 ClearRendererViewPort(const s32 x0, const s32 y0, const s32 x1, const s32 y1);
     u32 DisposeRendererTexture(Renderer::RendererTexture* tex);
     u32 EndRendererScene(void);
     u32 InitializeRendererDevice(void);

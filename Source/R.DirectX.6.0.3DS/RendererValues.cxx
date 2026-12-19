@@ -1,5 +1,5 @@
 /*
-Copyright (c) 2023 - 2024 Americus Maximus
+Copyright (c) 2023 - 2026 Americus Maximus
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -53,10 +53,10 @@ namespace RendererModuleValues
         0, 0, 0, 0, 5, -1
     }; // TODO
 
-    u32 UnknownFormatValues[MAX_USABLE_TEXTURE_FORMAT_COUNT] =
+    u32 PixelFormatByteCount[MAX_USABLE_TEXTURE_FORMAT_COUNT] =
     {
         0, 1, 1, 2, 2, 3, 4, 2, 1, 2, 2, 0, 0, 0
-    }; // TODO
+    };
 
     s32 RendererTextureFormatStates[MAX_USABLE_TEXTURE_FORMAT_COUNT] =
     {

@@ -1,5 +1,5 @@
 /*
-Copyright (c) 2023 - 2024 Americus Maximus
+Copyright (c) 2023 - 2026 Americus Maximus
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -22,7 +22,6 @@ SOFTWARE.
 
 #include "RendererValues.hxx"
 
-using namespace Renderer;
 using namespace RendererModule;
 
 namespace RendererModuleValues
@@ -38,7 +37,7 @@ namespace RendererModuleValues
     u32 RendererVertexType = D3DFVF_TLVERTEX;
     u32 RendererTextureHint = RENDERER_MODULE_TEXTURE_HINT_DYNAMIC;
 
-    u32 RendererVertexSize = sizeof(RTLVX);
+    u32 RendererVertexSize = sizeof(Renderer::RTLVX);
 
     f32 RendererDepthBias;
 
@@ -47,7 +46,7 @@ namespace RendererModuleValues
 
     s32 RendererDeviceType = RENDERER_MODULE_DEVICE_TYPE_0_ACCELERATED;
     u32 RendererVersion = RENDERER_MODULE_VERSION_106;
-    u32 RendererLineVertexSize = sizeof(RTLVX);
+    u32 RendererLineVertexSize = sizeof(Renderer::RTLVX);
 
     u32 MaximumRendererVertexCount = DEFAULT_VERTEX_COUNT;
 
@@ -61,10 +60,10 @@ namespace RendererModuleValues
         0, 0, 0, 0, 5, -1
     }; // TODO
 
-    u32 UnknownFormatValues[MAX_USABLE_TEXTURE_FORMAT_COUNT] =
+    u32 PixelFormatByteCount[MAX_USABLE_TEXTURE_FORMAT_COUNT] =
     {
         0, 1, 1, 2, 2, 3, 4, 2, 1, 2, 2, 0, 0, 0
-    }; // TODO
+    };
 
     s32 RendererTextureFormatStates[MAX_USABLE_TEXTURE_FORMAT_COUNT] =
     {

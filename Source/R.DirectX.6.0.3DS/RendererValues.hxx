@@ -1,5 +1,5 @@
 /*
-Copyright (c) 2023 - 2024 Americus Maximus
+Copyright (c) 2023 - 2026 Americus Maximus
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -29,31 +29,31 @@ SOFTWARE.
 
 namespace RendererModuleValues
 {
-    extern s32 RendererDeviceIndex; // 0x60012104
+    extern s32 RendererDeviceIndex;         // 0x60012104
 
-    extern u32 RendererFogColor; // 0x6001282c
-    extern f32 RendererFogDensity; // 0x60012830
-    extern u32 RendererShadeMode; // 0x60012834
-    extern u32 RendererTextureHint; // 0x60012838
+    extern u32 RendererFogColor;            // 0x6001282c
+    extern f32 RendererFogDensity;          // 0x60012830
+    extern u32 RendererShadeMode;           // 0x60012834
+    extern u32 RendererTextureHint;         // 0x60012838
 
-    extern f32 RendererFogStart; // 0x60014b58
-    extern f32 RendererFogEnd; // 0x60012828
+    extern f32 RendererFogStart;            // 0x60014b58
+    extern f32 RendererFogEnd;              // 0x60012828
 
-    extern f32 RendererDepthBias; // 0x60014b64
+    extern f32 RendererDepthBias;           // 0x60014b64
 
-    extern s32 RendererDeviceType; // 0x600128c4
-    extern u32 RendererVersion; // 0x60012cac
+    extern s32 RendererDeviceType;          // 0x600128c4
+    extern u32 RendererVersion;             // 0x60012cac
 
-    extern u32 MaximumRendererVertexCount; // 0x60012ccc
+    extern u32 MaximumRendererVertexCount;  // 0x60012ccc
 
-    extern s32 RendererTextureFormatStates[MAX_USABLE_TEXTURE_FORMAT_COUNT]; // 0x60012030
+    extern s32 RendererTextureFormatStates[MAX_USABLE_TEXTURE_FORMAT_COUNT];    // 0x60012030
 
-    extern s32 UnknownArray06[MAX_UNKNOWN_COUNT]; // 0x60012068 // TODO
+    extern s32 UnknownArray06[MAX_UNKNOWN_COUNT];                               // 0x60012068 // TODO
 
-    extern u32 UnknownFormatValues[MAX_USABLE_TEXTURE_FORMAT_COUNT]; // 0x60012ddc
+    extern u32 PixelFormatByteCount[MAX_USABLE_TEXTURE_FORMAT_COUNT];           // 0x60012ddc
 
-    extern u8 RendererFogAlphas[MAX_OUTPUT_FOG_ALPHA_COUNT]; // 0x60014a54
+    extern u8 RendererFogAlphas[MAX_OUTPUT_FOG_ALPHA_COUNT];                    // 0x60014a54
 
-    extern RendererModule::RendererModuleDescriptor ModuleDescriptor; // 0x6003bd00
+    extern RendererModule::RendererModuleDescriptor ModuleDescriptor;           // 0x6003bd00
     extern RendererModule::RendererModuleDescriptorDeviceCapabilities ModuleDescriptorDeviceCapabilities[MAX_DEVICE_CAPABILITIES_COUNT]; // 0x60013e38
 }

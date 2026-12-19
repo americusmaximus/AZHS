@@ -1,5 +1,5 @@
 /*
-Copyright (c) 2023 - 2024 Americus Maximus
+Copyright (c) 2023 - 2026 Americus Maximus
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -122,12 +122,12 @@ namespace RendererModule
         D3DVIEWPORT7 vp;
         ZeroMemory(&vp, sizeof(D3DVIEWPORT7));
 
-        vp.dwX = (u32)x0;
-        vp.dwY = (u32)y0;
+        vp.dwX = x0;
+        vp.dwY = y0;
         vp.dvMinZ = 0.0f;
         vp.dvMaxZ = 0.9999847f;
-        vp.dwWidth = (u32)(x1 - x0);
-        vp.dwHeight = (u32)(y1 - y0);
+        vp.dwWidth = x1 - x0;
+        vp.dwHeight = y1 - y0;
 
         State.DX.Device->SetViewport(&vp);
 
@@ -144,13 +144,13 @@ namespace RendererModule
         {
             State.Window.Count = State.Window.Count + 1;
 
-            State.Windows[State.Window.Count + WINDOW_OFFSET].Texture = AllocateRendererTexture(width, height, format, 0, 0, TRUE);
+            State.Windows[State.Window.Count + MIN_WINDOW_INDEX].Texture = AllocateRendererTexture(width, height, format, 0, 0, TRUE);
 
             InitializeRendererDeviceDepthSurfaces(width, height,
-                State.Windows[State.Window.Count + WINDOW_OFFSET].Surface,
-                State.Windows[State.Window.Count + WINDOW_OFFSET].Texture->Texture);
+                State.Windows[State.Window.Count + MIN_WINDOW_INDEX].Surface,
+                State.Windows[State.Window.Count + MIN_WINDOW_INDEX].Texture->Texture);
 
-            if (State.Windows[State.Window.Count + WINDOW_OFFSET].Texture != NULL) { return State.Window.Count + WINDOW_OFFSET; }
+            if (State.Windows[State.Window.Count + MIN_WINDOW_INDEX].Texture != NULL) { return State.Window.Count + MIN_WINDOW_INDEX; }
         }
 
         return RENDERER_MODULE_FAILURE;
@@ -161,7 +161,7 @@ namespace RendererModule
     // NOTE: Never being called by the application.
     DLLAPI u32 STDCALLAPI DestroyGameWindow(const u32 indx)
     {
-        if (indx < MAX_WINDOW_COUNT && State.Windows[indx].Texture != NULL && WINDOW_OFFSET < indx)
+        if (indx < MAX_WINDOW_COUNT && State.Windows[indx].Texture != NULL && MIN_WINDOW_INDEX < indx)
         {
             if (State.Windows[indx].Surface != NULL)
             {
@@ -539,7 +539,7 @@ namespace RendererModule
     // a.k.a. THRASH_readrect
     DLLAPI u32 STDCALLAPI ReadRectangle(const u32 x, const u32 y, const u32 width, const u32 height, u32* pixels)
     {
-        RendererModuleWindowLock* state = RendererLock(LOCK_READ);
+        const RendererModuleWindowLock* state = RendererLock(LOCK_READ);
 
         if (state == NULL) { return RENDERER_MODULE_FAILURE; }
 
@@ -2549,13 +2549,13 @@ namespace RendererModule
 
     // 0x60008e70
     // a.k.a. THRASH_talloc
-    DLLAPI RendererTexture* STDCALLAPI AllocateTexture(const u32 width, const u32 height, const u32 format, const BOOL palette, const u32 state)
+    DLLAPI RendererTexture* STDCALLAPI AllocateTexture(const u32 width, const u32 height, const u32 format, const u32 options, const u32 state)
     {
         if (State.DX.Active.Instance != NULL)
         {
             if (State.DX.Active.Instance->TestCooperativeLevel() == DD_OK)
             {
-                return AllocateRendererTexture(width, height, format, palette, state, FALSE);
+                return AllocateRendererTexture(width, height, format, options, state, FALSE);
             }
         }
 
@@ -2619,11 +2619,11 @@ namespace RendererModule
             if (State.Textures.Current->Texture != NULL) { State.Textures.Current->Texture->Release(); }
             if (State.Textures.Current->Surface != NULL) { State.Textures.Current->Surface->Release(); }
 
-            RendererTexture* tex = State.Textures.Current;
+            RendererTexture* prev = State.Textures.Current->Previous;
 
-            State.Textures.Current = State.Textures.Current->Previous;
+            ReleaseRendererTexture(State.Textures.Current);
 
-            ReleaseRendererTexture(tex);
+            State.Textures.Current = prev;
         }
 
         State.Textures.Current = NULL;
