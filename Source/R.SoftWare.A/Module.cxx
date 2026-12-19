@@ -889,7 +889,7 @@ namespace RendererModule
             {
                 if (RendererSetPaletteTexturePixels(tex, pixels))
                 {
-                    tex->Format2 = RENDERER_PIXEL_FORMAT_1;
+                    tex->Format2 = RENDERER_PIXEL_FORMAT_P4;
                 }
             }
 
