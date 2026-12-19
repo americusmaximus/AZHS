@@ -2594,7 +2594,7 @@ namespace RendererModule
         if (pixels != NULL)
         {
             tex->Descriptor.lpSurface = tex->FormatIndexValue == RENDERER_PIXEL_FORMAT_DXT1
-                ? (void*)(((addr)pixels) + (addr)8) : (void*)pixels; // TODO
+                ? (void*)(((addr)pixels) + RENDERER_MODULE_TEXTURE_DXT_FORMAT_OFFSET) : (void*)pixels;
 
             tex->Descriptor.dwFlags = DDSD_LPSURFACE;
 

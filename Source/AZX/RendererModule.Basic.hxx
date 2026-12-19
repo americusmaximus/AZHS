@@ -1,5 +1,5 @@
 /*
-Copyright (c) 2023 - 2024 Americus Maximus
+Copyright (c) 2023 - 2026 Americus Maximus
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -520,6 +520,8 @@ SOFTWARE.
 #define RENDERER_MODULE_WINDOW_MESSAGE_INITIALIZE_DEVICE 0x464
 #define RENDERER_MODULE_WINDOW_MESSAGE_INITIALIZE_SURFACES 0x465
 #define RENDERER_MODULE_WINDOW_MESSAGE_RELEASE_DEVICE 0x468
+
+#define RENDERER_MODULE_TEXTURE_DXT_FORMAT_OFFSET   8
 
 #define RENDERER_MODULE_SYNC_NORMAL 0
 #define RENDERER_MODULE_SYNC_VBLANK 2
