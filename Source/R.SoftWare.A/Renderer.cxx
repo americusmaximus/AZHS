@@ -702,7 +702,7 @@ namespace RendererModule
     {
         if (mode == 0) // TODO
         {
-            State.Renderer.Lambdas.Lambdas[0][3].Lambdas[0] = DrawTriangleNone; //6002fe10;
+            State.Renderer.Lambdas.Lambdas[0][3].Lambdas[0] = DrawTriangleNone;
             State.Renderer.Lambdas.Lambdas[0][3].Lambdas[1] = DrawTriangleNone; //600105c0;
             State.Renderer.Lambdas.Lambdas[0][3].Lambdas[2] = DrawTriangleNone; //600105c0;
             State.Renderer.Lambdas.Lambdas[0][3].Lambdas[3] = DrawTriangleNone; //6000f060;
@@ -711,7 +711,7 @@ namespace RendererModule
             State.Renderer.Lambdas.Lambdas[0][3].Lambdas[6] = DrawTriangleNone; //6000db10;
             State.Renderer.Lambdas.Lambdas[0][3].Lambdas[7] = DrawTriangleNone; //6000c5a0;
 
-            State.Renderer.Lambdas.Lambdas[1][3].Lambdas[0] = DrawTriangleNone; //6002fe10;
+            State.Renderer.Lambdas.Lambdas[1][3].Lambdas[0] = DrawTriangleNone;
             State.Renderer.Lambdas.Lambdas[1][3].Lambdas[1] = DrawTriangleNone; //60011020;
             State.Renderer.Lambdas.Lambdas[1][3].Lambdas[2] = DrawTriangleNone; //60011020;
             State.Renderer.Lambdas.Lambdas[1][3].Lambdas[3] = DrawTriangleNone; //6000fac0;
@@ -722,7 +722,7 @@ namespace RendererModule
         }
         else if (mode == 1) // TODO
         {
-            State.Renderer.Lambdas.Lambdas[0][3].Lambdas[0] = DrawTriangleNone; //6002fe10;
+            State.Renderer.Lambdas.Lambdas[0][3].Lambdas[0] = DrawTriangleNone;
             State.Renderer.Lambdas.Lambdas[0][3].Lambdas[1] = DrawTriangleNone; //600252b0;
             State.Renderer.Lambdas.Lambdas[0][3].Lambdas[2] = DrawTriangleNone; //600252b0;
             State.Renderer.Lambdas.Lambdas[0][3].Lambdas[3] = DrawTriangleNone; //60023d00;
@@ -731,7 +731,7 @@ namespace RendererModule
             State.Renderer.Lambdas.Lambdas[0][3].Lambdas[6] = DrawTriangleNone; //60022750;
             State.Renderer.Lambdas.Lambdas[0][3].Lambdas[7] = DrawTriangleNone; //60021190;
 
-            State.Renderer.Lambdas.Lambdas[1][3].Lambdas[0] = DrawTriangleNone; //6002fe10;
+            State.Renderer.Lambdas.Lambdas[1][3].Lambdas[0] = DrawTriangleNone;
             State.Renderer.Lambdas.Lambdas[1][3].Lambdas[1] = DrawTriangleNone; //60025d10;
             State.Renderer.Lambdas.Lambdas[1][3].Lambdas[2] = DrawTriangleNone; //60025d10;
             State.Renderer.Lambdas.Lambdas[1][3].Lambdas[3] = DrawTriangleNone; //60024760;
@@ -747,7 +747,7 @@ namespace RendererModule
     {
         if (mode == 0) // TODO
         {
-            State.Renderer.Lambdas.Lambdas[0][4].Lambdas[0] = DrawTriangleNone; //6002fe10;
+            State.Renderer.Lambdas.Lambdas[0][4].Lambdas[0] = DrawTriangleNone;
             State.Renderer.Lambdas.Lambdas[0][4].Lambdas[1] = DrawTriangleNone; //6000b080;
             State.Renderer.Lambdas.Lambdas[0][4].Lambdas[2] = DrawTriangleNone; //6000b080;
             State.Renderer.Lambdas.Lambdas[0][4].Lambdas[3] = DrawTriangleNone; //60009b30;
@@ -756,7 +756,7 @@ namespace RendererModule
             State.Renderer.Lambdas.Lambdas[0][4].Lambdas[6] = DrawTriangleNone; //600085f0;
             State.Renderer.Lambdas.Lambdas[0][4].Lambdas[7] = DrawTriangleNone; //6002be40;
 
-            State.Renderer.Lambdas.Lambdas[1][4].Lambdas[0] = DrawTriangleNone; //6002fe10;
+            State.Renderer.Lambdas.Lambdas[1][4].Lambdas[0] = DrawTriangleNone;
             State.Renderer.Lambdas.Lambdas[1][4].Lambdas[1] = DrawTriangleNone; //6000bae0;
             State.Renderer.Lambdas.Lambdas[1][4].Lambdas[2] = DrawTriangleNone; //6000bae0;
             State.Renderer.Lambdas.Lambdas[1][4].Lambdas[3] = DrawTriangleNone; //6000a590;
@@ -767,7 +767,7 @@ namespace RendererModule
         }
         else if (mode == 1) // TODO
         {
-            State.Renderer.Lambdas.Lambdas[0][4].Lambdas[0] = DrawTriangleNone; //6002fe10;
+            State.Renderer.Lambdas.Lambdas[0][4].Lambdas[0] = DrawTriangleNone;
             State.Renderer.Lambdas.Lambdas[0][4].Lambdas[1] = DrawTriangleNone; //6002a980;
             State.Renderer.Lambdas.Lambdas[0][4].Lambdas[2] = DrawTriangleNone; //6002a980;
             State.Renderer.Lambdas.Lambdas[0][4].Lambdas[3] = DrawTriangleNone; //600293d0;
@@ -776,7 +776,7 @@ namespace RendererModule
             State.Renderer.Lambdas.Lambdas[0][4].Lambdas[6] = DrawTriangleNone; //60027e20;
             State.Renderer.Lambdas.Lambdas[0][4].Lambdas[7] = DrawTriangleNone; //60026860;
 
-            State.Renderer.Lambdas.Lambdas[1][4].Lambdas[0] = DrawTriangleNone; //6002fe10;
+            State.Renderer.Lambdas.Lambdas[1][4].Lambdas[0] = DrawTriangleNone;
             State.Renderer.Lambdas.Lambdas[1][4].Lambdas[1] = DrawTriangleNone; //6002b3e0;
             State.Renderer.Lambdas.Lambdas[1][4].Lambdas[2] = DrawTriangleNone; //6002b3e0;
             State.Renderer.Lambdas.Lambdas[1][4].Lambdas[3] = DrawTriangleNone; //60029e30;
@@ -793,7 +793,7 @@ namespace RendererModule
     // 0x60004760
     void SetRendererShadeMode(const u32 mode)
     {
-        if (mode == RENDERER_MODULE_DEPTH_INACTIVE)
+        if (mode == RENDERER_MODULE_SHADE_FLAT)
         {
             State.Renderer.Lambdas.Lambdas[0][0].Lambdas[7] = DrawTriangleNone; //6002fe50;
             State.Renderer.Lambdas.Lambdas[0][1].Lambdas[7] = DrawTriangleNone; //6002e8d0;
@@ -828,7 +828,7 @@ namespace RendererModule
     // 0x60004860
     void SelectRendererLambdas()
     {
-        State.Renderer.Lambdas.Lambdas[0][0].Lambdas[0] = DrawTriangleNone; //6002fe10;
+        State.Renderer.Lambdas.Lambdas[0][0].Lambdas[0] = DrawTriangleNone;
         State.Renderer.Lambdas.Lambdas[0][0].Lambdas[1] = DrawTriangleNone; //60030910;
         State.Renderer.Lambdas.Lambdas[0][0].Lambdas[2] = DrawTriangleNone; //60030910;
         State.Renderer.Lambdas.Lambdas[0][0].Lambdas[3] = DrawTriangleNone; //600303b0;
@@ -855,7 +855,7 @@ namespace RendererModule
         State.Renderer.Lambdas.Lambdas[0][2].Lambdas[6] = DrawTriangleNone; //60013040;
         State.Renderer.Lambdas.Lambdas[0][2].Lambdas[7] = DrawTriangleNone; //6002d320;
 
-        State.Renderer.Lambdas.Lambdas[0][3].Lambdas[0] = DrawTriangleNone; //6002fe10;
+        State.Renderer.Lambdas.Lambdas[0][3].Lambdas[0] = DrawTriangleNone;
         State.Renderer.Lambdas.Lambdas[0][3].Lambdas[1] = DrawTriangleNone; //600105c0;
         State.Renderer.Lambdas.Lambdas[0][3].Lambdas[2] = DrawTriangleNone; //600105c0;
         State.Renderer.Lambdas.Lambdas[0][3].Lambdas[3] = DrawTriangleNone; //6000f060;
@@ -864,7 +864,7 @@ namespace RendererModule
         State.Renderer.Lambdas.Lambdas[0][3].Lambdas[6] = DrawTriangleNone; //6000db10;
         State.Renderer.Lambdas.Lambdas[0][3].Lambdas[7] = DrawTriangleNone; //6000c5a0;
 
-        State.Renderer.Lambdas.Lambdas[0][4].Lambdas[0] = DrawTriangleNone; //6002fe10;
+        State.Renderer.Lambdas.Lambdas[0][4].Lambdas[0] = DrawTriangleNone;
         State.Renderer.Lambdas.Lambdas[0][4].Lambdas[1] = DrawTriangleNone; //6000b080;
         State.Renderer.Lambdas.Lambdas[0][4].Lambdas[2] = DrawTriangleNone; //6000b080;
         State.Renderer.Lambdas.Lambdas[0][4].Lambdas[3] = DrawTriangleNone; //60009b30;
@@ -882,7 +882,7 @@ namespace RendererModule
         State.Renderer.Lambdas.Lambdas[0][7].Lambdas[6] = DrawTriangleNone; //6001e650;
         State.Renderer.Lambdas.Lambdas[0][7].Lambdas[7] = DrawTriangleNone; //6001e650;
 
-        State.Renderer.Lambdas.Lambdas[1][0].Lambdas[0] = DrawTriangleNone; //6002fe10;
+        State.Renderer.Lambdas.Lambdas[1][0].Lambdas[0] = DrawTriangleNone;
         State.Renderer.Lambdas.Lambdas[1][0].Lambdas[1] = DrawTriangleNone; //60030910;
         State.Renderer.Lambdas.Lambdas[1][0].Lambdas[2] = DrawTriangleNone; //60030910;
         State.Renderer.Lambdas.Lambdas[1][0].Lambdas[3] = DrawTriangleNone; //600303b0;
@@ -909,7 +909,7 @@ namespace RendererModule
         State.Renderer.Lambdas.Lambdas[1][2].Lambdas[6] = DrawTriangleNone; //60013aa0;
         State.Renderer.Lambdas.Lambdas[1][2].Lambdas[7] = DrawTriangleNone; //6002dd80;
 
-        State.Renderer.Lambdas.Lambdas[1][3].Lambdas[0] = DrawTriangleNone; //6002fe10;
+        State.Renderer.Lambdas.Lambdas[1][3].Lambdas[0] = DrawTriangleNone;
         State.Renderer.Lambdas.Lambdas[1][3].Lambdas[1] = DrawTriangleNone; //60011020;
         State.Renderer.Lambdas.Lambdas[1][3].Lambdas[2] = DrawTriangleNone; //60011020;
         State.Renderer.Lambdas.Lambdas[1][3].Lambdas[3] = DrawTriangleNone; //6000fac0;
@@ -918,7 +918,7 @@ namespace RendererModule
         State.Renderer.Lambdas.Lambdas[1][3].Lambdas[6] = DrawTriangleNone; //6000e570;
         State.Renderer.Lambdas.Lambdas[1][3].Lambdas[7] = DrawTriangleNone; //6000d000;
 
-        State.Renderer.Lambdas.Lambdas[1][4].Lambdas[0] = DrawTriangleNone; //6002fe10;
+        State.Renderer.Lambdas.Lambdas[1][4].Lambdas[0] = DrawTriangleNone;
         State.Renderer.Lambdas.Lambdas[1][4].Lambdas[1] = DrawTriangleNone; //6000bae0;
         State.Renderer.Lambdas.Lambdas[1][4].Lambdas[2] = DrawTriangleNone; //6000bae0;
         State.Renderer.Lambdas.Lambdas[1][4].Lambdas[3] = DrawTriangleNone; //6000a590;
