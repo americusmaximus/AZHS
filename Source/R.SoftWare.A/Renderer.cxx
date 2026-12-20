@@ -551,7 +551,7 @@ namespace RendererModule
     }
 
     // 0x60003b50
-    BOOL RendererSetPaletteTexturePixels(Renderer::RendererTexture* tex, const u32* pixels)
+    BOOL RendererSetPaletteTexturePixels(RendererTexture* tex, const u32* pixels)
     {
         BOOL match = FALSE;
 
@@ -572,7 +572,7 @@ namespace RendererModule
     }
 
     // 0x60003b90
-    void RendererSetPaletteTexturePalette(Renderer::RendererTexture* tex, const u32* palette)
+    void RendererSetPaletteTexturePalette(RendererTexture* tex, const u32* palette)
     {
         u32* dst = (u32*)tex->Palette;
 
