@@ -966,7 +966,7 @@ namespace RendererModule
     u32 CalculateColor(u32 color, u32 fallback)
     {
         const u32 b = (color & 0xFF) >> 3;
-        const u32 g = color >> 8 & 0xFF;
+        const u32 g = (color >> 8) & 0xFF;
         const u32 r = (color >> 0x10 & 0xFF) >> 3;
 
         if (State.DX.Surfaces.Bits == GRAPHICS_BITS_PER_PIXEL_16)
