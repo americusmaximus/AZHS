@@ -829,12 +829,12 @@ namespace RendererModule
     void SelectRendererLambdas()
     {
         State.Renderer.Lambdas.Lambdas[0][0].Lambdas[0] = DrawTriangleNone;
-        State.Renderer.Lambdas.Lambdas[0][0].Lambdas[1] = DrawTriangleNone; //60030910;
-        State.Renderer.Lambdas.Lambdas[0][0].Lambdas[2] = DrawTriangleNone; //60030910;
-        State.Renderer.Lambdas.Lambdas[0][0].Lambdas[3] = DrawTriangleNone; //600303b0;
-        State.Renderer.Lambdas.Lambdas[0][0].Lambdas[4] = DrawTriangleNone; //600303b0;
-        State.Renderer.Lambdas.Lambdas[0][0].Lambdas[5] = DrawTriangleNone; //60030e70;
-        State.Renderer.Lambdas.Lambdas[0][0].Lambdas[6] = DrawTriangleNone; //60030e70;
+        State.Renderer.Lambdas.Lambdas[0][0].Lambdas[1] = DrawTriangleUnknownMask3;
+        State.Renderer.Lambdas.Lambdas[0][0].Lambdas[2] = DrawTriangleUnknownMask3;
+        State.Renderer.Lambdas.Lambdas[0][0].Lambdas[3] = DrawTriangleUnknownMask2;
+        State.Renderer.Lambdas.Lambdas[0][0].Lambdas[4] = DrawTriangleUnknownMask2;
+        State.Renderer.Lambdas.Lambdas[0][0].Lambdas[5] = DrawTriangleUnknownMask1;
+        State.Renderer.Lambdas.Lambdas[0][0].Lambdas[6] = DrawTriangleUnknownMask1;
         State.Renderer.Lambdas.Lambdas[0][0].Lambdas[7] = DrawTriangleVertexColor;
 
         State.Renderer.Lambdas.Lambdas[0][1].Lambdas[0] = DrawTriangleNone; //600170e0;
@@ -883,12 +883,12 @@ namespace RendererModule
         State.Renderer.Lambdas.Lambdas[0][7].Lambdas[7] = DrawTriangleNone; //6001e650;
 
         State.Renderer.Lambdas.Lambdas[1][0].Lambdas[0] = DrawTriangleNone;
-        State.Renderer.Lambdas.Lambdas[1][0].Lambdas[1] = DrawTriangleNone; //60030910;
-        State.Renderer.Lambdas.Lambdas[1][0].Lambdas[2] = DrawTriangleNone; //60030910;
-        State.Renderer.Lambdas.Lambdas[1][0].Lambdas[3] = DrawTriangleNone; //600303b0;
-        State.Renderer.Lambdas.Lambdas[1][0].Lambdas[4] = DrawTriangleNone; //600303b0;
-        State.Renderer.Lambdas.Lambdas[1][0].Lambdas[5] = DrawTriangleNone; //60030e70;
-        State.Renderer.Lambdas.Lambdas[1][0].Lambdas[6] = DrawTriangleNone; //60030e70;
+        State.Renderer.Lambdas.Lambdas[1][0].Lambdas[1] = DrawTriangleUnknownMask3;
+        State.Renderer.Lambdas.Lambdas[1][0].Lambdas[2] = DrawTriangleUnknownMask3;
+        State.Renderer.Lambdas.Lambdas[1][0].Lambdas[3] = DrawTriangleUnknownMask2;
+        State.Renderer.Lambdas.Lambdas[1][0].Lambdas[4] = DrawTriangleUnknownMask2;
+        State.Renderer.Lambdas.Lambdas[1][0].Lambdas[5] = DrawTriangleUnknownMask1;
+        State.Renderer.Lambdas.Lambdas[1][0].Lambdas[6] = DrawTriangleUnknownMask1;
         State.Renderer.Lambdas.Lambdas[1][0].Lambdas[7] = DrawTriangleVertexColor;
 
         State.Renderer.Lambdas.Lambdas[1][1].Lambdas[0] = DrawTriangleNone; //60017b40;
