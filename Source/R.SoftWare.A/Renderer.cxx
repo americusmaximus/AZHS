@@ -677,23 +677,23 @@ namespace RendererModule
         }
         else if (mode == 1) // TODO
         {
-            State.Renderer.Lambdas.Lambdas[0][7].Lambdas[0] = DrawTriangleNone; //6001fbf0;
-            State.Renderer.Lambdas.Lambdas[0][7].Lambdas[1] = DrawTriangleNone; //6001fbf0;
-            State.Renderer.Lambdas.Lambdas[0][7].Lambdas[2] = DrawTriangleNone; //6001fbf0;
-            State.Renderer.Lambdas.Lambdas[0][7].Lambdas[3] = DrawTriangleNone; //6001fbf0;
-            State.Renderer.Lambdas.Lambdas[0][7].Lambdas[4] = DrawTriangleNone; //6001fbf0;
-            State.Renderer.Lambdas.Lambdas[0][7].Lambdas[5] = DrawTriangleNone; //6001fbf0;
-            State.Renderer.Lambdas.Lambdas[0][7].Lambdas[6] = DrawTriangleNone; //6001fbf0;
-            State.Renderer.Lambdas.Lambdas[0][7].Lambdas[7] = DrawTriangleNone; //6001fbf0;
+            State.Renderer.Lambdas.Lambdas[0][7].Lambdas[0] = DrawTriangleTextureBlendColorMask6Version1;
+            State.Renderer.Lambdas.Lambdas[0][7].Lambdas[1] = DrawTriangleTextureBlendColorMask6Version1;
+            State.Renderer.Lambdas.Lambdas[0][7].Lambdas[2] = DrawTriangleTextureBlendColorMask6Version1;
+            State.Renderer.Lambdas.Lambdas[0][7].Lambdas[3] = DrawTriangleTextureBlendColorMask6Version1;
+            State.Renderer.Lambdas.Lambdas[0][7].Lambdas[4] = DrawTriangleTextureBlendColorMask6Version1;
+            State.Renderer.Lambdas.Lambdas[0][7].Lambdas[5] = DrawTriangleTextureBlendColorMask6Version1;
+            State.Renderer.Lambdas.Lambdas[0][7].Lambdas[6] = DrawTriangleTextureBlendColorMask6Version1;
+            State.Renderer.Lambdas.Lambdas[0][7].Lambdas[7] = DrawTriangleTextureBlendColorMask6Version1;
 
-            State.Renderer.Lambdas.Lambdas[1][7].Lambdas[0] = DrawTriangleNone; //60020650;
-            State.Renderer.Lambdas.Lambdas[1][7].Lambdas[1] = DrawTriangleNone; //60020650;
-            State.Renderer.Lambdas.Lambdas[1][7].Lambdas[2] = DrawTriangleNone; //60020650;
-            State.Renderer.Lambdas.Lambdas[1][7].Lambdas[3] = DrawTriangleNone; //60020650;
-            State.Renderer.Lambdas.Lambdas[1][7].Lambdas[4] = DrawTriangleNone; //60020650;
-            State.Renderer.Lambdas.Lambdas[1][7].Lambdas[5] = DrawTriangleNone; //60020650;
-            State.Renderer.Lambdas.Lambdas[1][7].Lambdas[6] = DrawTriangleNone; //60020650;
-            State.Renderer.Lambdas.Lambdas[1][7].Lambdas[7] = DrawTriangleNone; //60020650;
+            State.Renderer.Lambdas.Lambdas[1][7].Lambdas[0] = DrawTriangleTextureBlendColorMask6Version2;
+            State.Renderer.Lambdas.Lambdas[1][7].Lambdas[1] = DrawTriangleTextureBlendColorMask6Version2;
+            State.Renderer.Lambdas.Lambdas[1][7].Lambdas[2] = DrawTriangleTextureBlendColorMask6Version2;
+            State.Renderer.Lambdas.Lambdas[1][7].Lambdas[3] = DrawTriangleTextureBlendColorMask6Version2;
+            State.Renderer.Lambdas.Lambdas[1][7].Lambdas[4] = DrawTriangleTextureBlendColorMask6Version2;
+            State.Renderer.Lambdas.Lambdas[1][7].Lambdas[5] = DrawTriangleTextureBlendColorMask6Version2;
+            State.Renderer.Lambdas.Lambdas[1][7].Lambdas[6] = DrawTriangleTextureBlendColorMask6Version2;
+            State.Renderer.Lambdas.Lambdas[1][7].Lambdas[7] = DrawTriangleTextureBlendColorMask6Version2;
         }
     }
 
