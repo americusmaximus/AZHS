@@ -69,6 +69,21 @@ namespace Renderer
         s32 PaletteCount;               // 0x28
         RendererTexture* Previous;      // 0x2C
     };
+
+    struct DrawTriangleStructure
+    {
+        u16* Pixels;                    // 0x0
+        void* Palette;                  // 0x4
+        u32 Modifier;                   // 0x8
+        u16* Start;                     // 0xC
+        u16* End;                       // 0x10
+        s32 CurrentU;                   // 0x14
+        s32 CurrentV;                   // 0x18
+        s32 StepU;                      // 0x1C
+        s32 StepV;                      // 0x20
+    };
+
+    typedef void (*DrawHorizontalLineParametrizedFunction)(DrawTriangleStructure* params);
 }
 
 namespace RendererModule
@@ -189,12 +204,12 @@ namespace RendererModule
 
         struct
         {
-            u32 X0;     // 0x6003e0b8
-            u32 Y0;     // 0x6003e0bc
-            u32 Width;  // 0x6003e0c0
-            u32 Height; // 0x6003e0c4
-            u32 X1;     // 0x6003e0c8
-            u32 Y1;     // 0x6003e0cc
+            s32 X0;                 // 0x6003e0b8
+            s32 Y0;                 // 0x6003e0bc
+            u32 Width;              // 0x6003e0c0
+            u32 Height;             // 0x6003e0c4
+            s32 X1;                 // 0x6003e0c8
+            s32 Y1;                 // 0x6003e0cc
         } ViewPort;
 
         struct
@@ -205,8 +220,8 @@ namespace RendererModule
             {
                 u16* Pixels;                // 0x6003f0d8
                 u16* Palette;               // 0x6003f0dc
-                u32 UnknownSize;            // 0x6003f0e0
-                u32 WidthOffset;            // 0x6003f0e4
+                u32 ModifierV;              // 0x6003f0e0
+                u32 ModifierU;              // 0x6003f0e4
 
                 f32 WidthRatio1;            // 0x606c1150
                 f32 WidthAsFloat;           // 0x606c1154
@@ -219,24 +234,33 @@ namespace RendererModule
 
         struct
         {
-            Renderer::RTLVX* Start;   // 0x606c23c4
+            Renderer::RTLVX* Start;     // 0x606c23c4
         } Vertexes;
-
-        u32 UnknownQuadValue;   // 0x6003f0a8
 
         struct
         {
-            u32 Width;  // 0x60041114
-            u32 Height; // 0x60041118
-            u32 Bits;   // 0x60041120
+            u16 Color;                  // 0x6003f364
 
-            u32 Stride; // 0x60041130
+            u32 DrawMode;               // 0x6003f0a8
 
-            HWND HWND;  // 0x6003f048
+            u16 Colors[16];             // 0x606c23e4
+        } Quad;
+
+        struct
+        {
+            u32 Width;                  // 0x60041114
+            u32 Height;                 // 0x60041118
+            u32 Bits;                   // 0x60041120
+
+            u32 Stride;                 // 0x60041130
+
+            HWND HWND;                  // 0x6003f048
         } Window;
     };
 
     extern RendererModuleState State;
+
+    extern Renderer::DrawTriangleStructure DrawTriangleParams;  // 0x606c2404
 
     void Message(const char* format, ...);
 
@@ -263,7 +287,7 @@ namespace RendererModule
     BOOL RendererSetPaletteTexturePixels(Renderer::RendererTexture* tex, const u32* pixels);
     void RendererSetPaletteTexturePalette(Renderer::RendererTexture* tex, const u32* palette);
     void RendererSetTexturePixelsA4R4G4B4(u32* dst, const u16* src, const u32 count);
-    BOOL RendererSetTexturePixelsA1R5G6B5(u16* dst, const u16* src, const u32 count);
+    BOOL RendererSetTexturePixelsA1R5G5B5(u16* dst, const u16* src, const u32 count);
     void RendererSetTexturePixelsR5G6B5(u16* dst, const u16* src, const u32 count);
     BOOL RendererSetTexturePixelsR5G5B5(u16* dst, const u16* src, const u32 count);
 
@@ -277,5 +301,15 @@ namespace RendererModule
     void SetRendererUnknownMode3(const u32 mode);
     void SetRendererUnknownMode4(const u32 mode, const u32 value);
     void SetActiveRendererLambda(RendererModuleRendererLambda lambda);
-    void SetRendererUnknownFunction(void* lambda); // TODO
+    void SetRendererDrawHorizontalLineDefaultFunction(Renderer::DrawHorizontalLineParametrizedFunction lambda);
+
+    void DrawQuadColorMask1(Renderer::RTLVX* a, Renderer::RTLVX* b, Renderer::RTLVX* c, Renderer::RTLVX* d);
+    void DrawQuadColorMask2(Renderer::RTLVX* a, Renderer::RTLVX* b, Renderer::RTLVX* c, Renderer::RTLVX* d);
+    void DrawQuadColorMask3(Renderer::RTLVX* a, Renderer::RTLVX* b, Renderer::RTLVX* c, Renderer::RTLVX* d);
+    void DrawQuadTextureDiagonal(Renderer::RTLVX* a, Renderer::RTLVX* c);
+    void DrawQuadVertexColor(Renderer::RTLVX* a, Renderer::RTLVX* b, Renderer::RTLVX* c, Renderer::RTLVX* d);
+    void DrawQuadViewPortTexture(Renderer::RTLVX* vertex);
+
+    void DrawHorizontalLineTextureDefault(Renderer::DrawTriangleStructure* params);
+    void DrawTriangleTextureDefault(Renderer::RTLVX* a, Renderer::RTLVX* b, Renderer::RTLVX* c);
 }

@@ -50,16 +50,16 @@ namespace RendererModuleValues
     extern u32 RedColorBitsOffset;			// 0x6003f350
     extern u32 GreenColorBitsSize;			// 0x6003f354
 
-    extern void* UnknownFunction;           // 0x6003f368
+    extern Renderer::DrawHorizontalLineParametrizedFunction DrawHorizontalLineLambda;   // 0x6003f368
 
     extern RendererModule::RendererModuleDescriptor ModuleDescriptor; // 0x60041010
 
     extern u16 VertexColor;					// 0x6003f11c
 
-    extern u32 Unknown32BitColors1[MAX_UNKNOWN_COLOR_ARRAY_COUNT];  // 0x6003f140
-    extern u32 Unknown32BitColors2[MAX_UNKNOWN_COLOR_ARRAY_COUNT];  // 0x6003f1c0
-    extern u32 Unknown32BitColors3[MAX_UNKNOWN_COLOR_ARRAY_COUNT];  // 0x6003f180
-    extern u32 Unknown32BitColors4[MAX_UNKNOWN_COLOR_ARRAY_COUNT];  // 0x6003f200
+    extern u32 Unknown15BitColors1[MAX_UNKNOWN_COLOR_ARRAY_COUNT];  // 0x6003f140
+    extern u32 Unknown15BitColors2[MAX_UNKNOWN_COLOR_ARRAY_COUNT];  // 0x6003f1c0
+    extern u32 Unknown15BitColors3[MAX_UNKNOWN_COLOR_ARRAY_COUNT];  // 0x6003f180
+    extern u32 Unknown15BitColors4[MAX_UNKNOWN_COLOR_ARRAY_COUNT];  // 0x6003f200
 
     extern u32 Unknown16BitColors1[MAX_UNKNOWN_COLOR_ARRAY_COUNT];  // 0x6003f240
     extern u32 Unknown16BitColors2[MAX_UNKNOWN_COLOR_ARRAY_COUNT];  // 0x6003f2c0

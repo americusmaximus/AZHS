@@ -24,14 +24,996 @@ SOFTWARE.
 #include "Renderer.hxx"
 #include "RendererValues.hxx"
 
+#include <math.h>
+
 using namespace Renderer;
 using namespace RendererModuleValues;
 
+#define ADJUSTPIXELUP(X)    (s32)roundf(X + 0.5f)
+#define ADJUSTPIXELDOWN(X)  (s32)roundf(X - 0.5f)
+
 namespace RendererModule
 {
-    // 0x60033fe0
-    void SetRendererUnknownFunction(void* lambda)
+    DrawTriangleStructure DrawTriangleParams;
+
+    // 0x600335a0
+    void CalculateQuadColor(u32 color, u32 fallback)
     {
-        UnknownFunction = lambda;
+        const u32 calc = CalculateColor(color, fallback);
+
+        if (calc != State.Quad.Color)
+        {
+            State.Quad.Color = calc;
+
+            State.Quad.Colors[0] = 0x00;
+            State.Quad.Colors[1] = (u16)State.Renderer.Colors.Unknown1[8] & ((calc & 0xFFFF) >> 1);
+            State.Quad.Colors[2] = State.Quad.Colors[1];
+
+            State.Quad.Colors[3] = State.Quad.Colors[1];
+            State.Quad.Colors[4] = State.Quad.Colors[1];
+            State.Quad.Colors[5] = State.Quad.Colors[1];
+
+            State.Quad.Colors[6] = State.Quad.Colors[1];
+            State.Quad.Colors[7] = State.Quad.Colors[1];
+            State.Quad.Colors[8] = State.Quad.Colors[1];
+
+            State.Quad.Colors[9] =
+                ((u16)State.Renderer.Colors.Unknown3[4] & ((calc & 0xFFFF) >> 2)) + State.Quad.Colors[1];
+            State.Quad.Colors[10] = State.Quad.Colors[9];
+            State.Quad.Colors[11] = State.Quad.Colors[9];
+
+            State.Quad.Colors[12] = calc;
+            State.Quad.Colors[13] = calc;
+            State.Quad.Colors[14] = calc;
+            State.Quad.Colors[15] = calc;
+        }
+    }
+
+    // 0x60033650
+    void DrawQuadColorMask2(RTLVX* a, RTLVX* b, RTLVX* c, RTLVX* d)
+    {
+        CalculateQuadColor(a->Color, b->Color);
+
+        /* 1. Order/select reference vertices by Y and X */
+
+        RTLVX* v0 = c;
+        RTLVX* vTop = a;
+        if (c->XYZ.Y < a->XYZ.Y)
+        {
+            v0 = a; vTop = c;
+            State.Vertexes.Start = a;
+        }
+
+        RTLVX* v1 = b;
+        if (d->XYZ.Y < b->XYZ.Y)
+        {
+            v1 = d; d = b;
+            State.Vertexes.Start = b;
+        }
+
+        RTLVX* vRight = v1;
+        RTLVX* vOrigin = vTop;
+        if (v1->XYZ.X < vTop->XYZ.X)
+        {
+            vRight = vTop; vOrigin = v1;
+            State.Vertexes.Start = vTop;
+        }
+
+        vTop = v0;
+        if (d->XYZ.X < v0->XYZ.X)
+        {
+            vTop = d;
+            State.Vertexes.Start = v0;
+        }
+
+        /* 2. Compute Y and X spans and 15-bit fixed-point (32768.0) UV step deltas. */
+
+        f32 h = vTop->XYZ.Y - vOrigin->XYZ.Y;
+        if (1.0f <= h)
+        {
+            f32 w = vRight->XYZ.X - vOrigin->XYZ.X;
+            if (1.0f <= w)
+            {
+                s32 uStep = (s32)(((vRight->UV.X - vOrigin->UV.X) / w)
+                    * State.Textures.Selected.WidthAsFloat * 32768.0f);
+                s32 vStep = (s32)(((vTop->UV.Y - vOrigin->UV.Y) / h)
+                    * State.Textures.Selected.WidthSquaredAsFloat * 32768.0f);
+
+                /* 3. Initialize starting fixed-point V coordinate. */
+                s32 vFixed = (s32)(vOrigin->UV.Y * State.Textures.Selected.WidthSquaredAsFloat * 32768.0f);
+
+                addr surface = (addr)State.Renderer.Surface.Surface
+                    + RendererSurfaceStride * (s32)vOrigin->XYZ.Y + (s32)vOrigin->XYZ.X * sizeof(u16);
+
+                s32 height = (s32)h - 1;
+                s32 width = (s32)w - 1;
+
+                /* 4. Outer scanline loop over vertical span. */
+                for (s32 y = 0; y < height; y++, vFixed += vStep)
+                {
+                    u16* pixels = (u16*)surface;
+                    s32 uFixed = (s32)(vOrigin->UV.X * State.Textures.Selected.WidthAsFloat * 32768.0f);
+
+                    /* 5. Inner horizontal pixel loop across current scanline. */
+                    for (s32 x = 0; x < width; x++, uFixed += uStep, pixels++)
+                    {
+                        u32 m1 = State.Textures.Selected.ModifierU & uFixed;
+                        u32 m2 = State.Textures.Selected.ModifierV & vFixed;
+
+                        // This function is being used with 32-bit textures (format 7).
+
+                        u16 indx = State.Textures.Selected.Pixels[(m1 + m2) >> 15];
+
+                        if (indx != 0)
+                        {
+                            *pixels = State.Quad.Colors[(indx & 0xFF) >> 4];
+                        }
+                    }
+
+                    surface += RendererSurfaceStride;
+                }
+            }
+        }
+    }
+
+    // 0x60033850
+    void DrawQuadColorMask3(RTLVX* a, RTLVX* b, RTLVX* c, RTLVX* d)
+    {
+        /* 1. Verify all 4 vertices fall within horizontal viewport bounds [X0, X1]
+                and vertical viewport bounds [Y0, Y1] before rasterizing. */
+
+        f32 x0 = (f32)State.ViewPort.X0;
+        f32 x1 = (f32)State.ViewPort.X1;
+        f32 y0 = (f32)State.ViewPort.Y0;
+        f32 y1 = (f32)State.ViewPort.Y1;
+
+        if (x0 <= a->XYZ.X && a->XYZ.X <= x1
+            && x0 <= b->XYZ.X && b->XYZ.X <= x1
+            && x0 <= c->XYZ.X && c->XYZ.X <= x1
+            && x0 <= d->XYZ.X && d->XYZ.X <= x1
+            && y0 <= a->XYZ.Y && a->XYZ.Y <= y1
+            && y0 <= b->XYZ.Y && b->XYZ.Y <= y1
+            && y0 <= c->XYZ.Y && c->XYZ.Y <= y1
+            && y0 <= d->XYZ.Y && d->XYZ.Y <= y1)
+        {
+            /* 2. Order/select reference vertices by Y and X */
+
+            RTLVX* v0 = c;
+            RTLVX* vTop = a;
+            if (c->XYZ.Y < a->XYZ.Y)
+            {
+                v0 = a; vTop = c;
+                State.Vertexes.Start = a;
+            }
+
+            RTLVX* v1 = b;
+            if (d->XYZ.Y < b->XYZ.Y) {
+                v1 = d; d = b;
+                State.Vertexes.Start = b;
+            }
+
+            RTLVX* vRight = v1;
+            RTLVX* vOrigin = vTop;
+            if (v1->XYZ.X < vTop->XYZ.X)
+            {
+                vRight = vTop; vOrigin = v1;
+                State.Vertexes.Start = vTop;
+            }
+
+            vTop = v0;
+            if (d->XYZ.X < v0->XYZ.X)
+            {
+                vTop = d;
+                State.Vertexes.Start = v0;
+            }
+
+            /* 3. Compute Y and X spans and 15-bit fixed-point (32768.0) UV step deltas. */
+
+            f32 h = vTop->XYZ.Y - vOrigin->XYZ.Y;
+
+            if (1.0f <= h)
+            {
+                f32 w = vRight->XYZ.X - vOrigin->XYZ.X;
+
+                if (1.0f <= w)
+                {
+                    s32 uStep = (s32)(((vRight->UV.X - vOrigin->UV.X) / w)
+                        * State.Textures.Selected.WidthAsFloat * 32768.0f);
+                    s32 vStep = (s32)(((vTop->UV.Y - vOrigin->UV.Y) / h)
+                        * State.Textures.Selected.WidthSquaredAsFloat * 32768.0f);
+
+                    /* 4. Initialize starting fixed-point V coordinate. */
+                    s32 vFixed = (s32)(vOrigin->UV.Y * State.Textures.Selected.WidthSquaredAsFloat * 32768.0f);
+
+                    addr surface = (addr)State.Renderer.Surface.Surface
+                        + RendererSurfaceStride * (s32)vOrigin->XYZ.Y + (s32)vOrigin->XYZ.X * sizeof(u16);
+
+                    u32 color = a->Color;
+
+                    s32 height = (s32)h - 1;
+                    s32 width = (s32)w - 1;
+
+                    /* 5. Outer scanline loop over vertical span. */
+                    for (s32 y = 0; y < height; y++, vFixed += vStep)
+                    {
+                        u16* pixels = (u16*)surface;
+                        s32 uFixed = (s32)(vOrigin->UV.X * State.Textures.Selected.WidthAsFloat * 32768.0f);
+
+                        /* 6. Inner horizontal pixel loop across current scanline. */
+                        for (s32 x = 0; x < width; x++, uFixed += uStep, pixels++)
+                        {
+                            u32 m1 = State.Textures.Selected.ModifierU & uFixed;
+                            u32 m2 = State.Textures.Selected.ModifierV & vFixed;
+
+                            // This function is being used with 32-bit textures (format 7).
+
+                            u32 texel = ((u32*)State.Textures.Selected.Pixels)[(m1 + m2) >> 15];
+
+                            u32 indx = texel >> 16;
+
+                            if (indx != 15)
+                            {
+                                texel = texel & 0x1F;
+                                u16 tex =
+                                    (((texel * (color >> 16 & 0xFF)) >> 8) << (RedColorBitsOffset & 0x1F))
+                                    | (((texel * (color >> 8 & 0xFF)) >> 8) << (GreenColorBitsSize & 0x1F))
+                                    | (texel * (color & 0xFF) >> 8);
+
+                                if (indx == 0)
+                                {
+                                    *pixels = tex;
+                                }
+                                else
+                                {
+                                    u16 pix = pixels[0];
+                                    *pixels = tex
+                                        + (pix >> 1 & (u16)State.Renderer.Colors.Unknown1[indx])
+                                        + (pix >> 2 & (u16)State.Renderer.Colors.Unknown3[indx])
+                                        + (pix >> 3 & (u16)State.Renderer.Colors.Unknown2[indx])
+                                        + (pix >> 4 & (u16)State.Renderer.Colors.Unknown4[indx]);
+                                }
+                            }
+                        }
+
+                        surface += RendererSurfaceStride;
+                    }
+                }
+            }
+        }
+    }
+
+    // 0x60033c40
+    void DrawQuadColorMask1(RTLVX* a, RTLVX* b, RTLVX* c, RTLVX* d)
+    {
+        /* 1. Verify all 4 vertices fall within horizontal viewport bounds [X0, X1]
+            and vertical viewport bounds [Y0, Y1] before rasterizing. */
+
+        f32 x0 = (f32)State.ViewPort.X0;
+        f32 x1 = (f32)State.ViewPort.X1;
+        f32 y0 = (f32)State.ViewPort.Y0;
+        f32 y1 = (f32)State.ViewPort.Y1;
+
+        if (x0 <= a->XYZ.X && a->XYZ.X <= x1
+            && x0 <= b->XYZ.X && b->XYZ.X <= x1
+            && x0 <= c->XYZ.X && c->XYZ.X <= x1
+            && x0 <= d->XYZ.X && d->XYZ.X <= x1
+            && y0 <= a->XYZ.Y && a->XYZ.Y <= y1
+            && y0 <= b->XYZ.Y && b->XYZ.Y <= y1
+            && y0 <= c->XYZ.Y && c->XYZ.Y <= y1
+            && y0 <= d->XYZ.Y && d->XYZ.Y <= y1)
+        {
+            /* 2. Order/select reference vertices by Y and X */
+
+            RTLVX* v0 = c;
+            RTLVX* vTop = a;
+            if (c->XYZ.Y < a->XYZ.Y)
+            {
+                v0 = a; vTop = c;
+                State.Vertexes.Start = a;
+            }
+
+            RTLVX* v1 = b;
+            if (d->XYZ.Y < b->XYZ.Y) {
+                v1 = d; d = b;
+                State.Vertexes.Start = b;
+            }
+
+            RTLVX* vRight = v1;
+            RTLVX* vOrigin = vTop;
+            if (v1->XYZ.X < vTop->XYZ.X)
+            {
+                vRight = vTop; vOrigin = v1;
+                State.Vertexes.Start = vTop;
+            }
+
+            vTop = v0;
+            if (d->XYZ.X < v0->XYZ.X)
+            {
+                vTop = d;
+                State.Vertexes.Start = v0;
+            }
+
+            /* 3. Compute Y and X spans and 15-bit fixed-point (32768.0) UV step deltas. */
+
+            f32 h = vTop->XYZ.Y - vOrigin->XYZ.Y;
+
+            if (1.0f <= h)
+            {
+                f32 w = vRight->XYZ.X - vOrigin->XYZ.X;
+
+                if (1.0f <= w)
+                {
+                    s32 uStep = (s32)(((vRight->UV.X - vOrigin->UV.X) / w)
+                        * State.Textures.Selected.WidthAsFloat * 32768.0f);
+                    s32 vStep = (s32)(((vTop->UV.Y - vOrigin->UV.Y) / h)
+                        * State.Textures.Selected.WidthSquaredAsFloat * 32768.0f);
+
+                    /* 4. Initialize starting fixed-point V coordinate. */
+                    s32 vFixed = (s32)(vOrigin->UV.Y * State.Textures.Selected.WidthSquaredAsFloat * 32768.0f);
+
+                    addr surface = (addr)State.Renderer.Surface.Surface
+                        + RendererSurfaceStride * (s32)vOrigin->XYZ.Y + (s32)vOrigin->XYZ.X * sizeof(u16);
+
+                    s32 height = (s32)h - 1;
+                    s32 width = (s32)w - 1;
+
+                    /* 5. Outer scanline loop over vertical span. */
+                    for (s32 y = 0; y < height; y++, vFixed += vStep)
+                    {
+                        u16* pixels = (u16*)surface;
+                        s32 uFixed = (s32)(vOrigin->UV.X * State.Textures.Selected.WidthAsFloat * 32768.0f);
+
+                        /* 6. Inner horizontal pixel loop across current scanline. */
+                        for (s32 x = 0; x < width; x++, uFixed += uStep, pixels++)
+                        {
+                            u32 m1 = State.Textures.Selected.ModifierU & uFixed;
+                            u32 m2 = State.Textures.Selected.ModifierV & vFixed;
+
+                            // This function is being used with 32-bit textures (format 7).
+
+                            u32 texel = ((u32*)State.Textures.Selected.Pixels)[(m1 + m2) >> 15];
+
+                            u32 indx = texel >> 16;
+
+                            if (indx != 15)
+                            {
+                                if (indx == 0)
+                                {
+                                    *pixels = (u16)texel;
+                                }
+                                else
+                                {
+                                    u16 pix = ((u16*)surface)[0];
+                                    *pixels = (u16)texel
+                                        + (pix >> 1 & (u16)State.Renderer.Colors.Unknown1[indx])
+                                        + (pix >> 2 & (u16)State.Renderer.Colors.Unknown3[indx])
+                                        + (pix >> 3 & (u16)State.Renderer.Colors.Unknown2[indx])
+                                        + (pix >> 4 & (u16)State.Renderer.Colors.Unknown4[indx]);
+                                }
+                            }
+                        }
+
+                        surface += RendererSurfaceStride;
+                    }
+                }
+            }
+        }
+    }
+
+    // 0x60033fe0
+    void SetRendererDrawHorizontalLineDefaultFunction(DrawHorizontalLineParametrizedFunction lambda)
+    {
+        DrawHorizontalLineLambda = lambda;
+    }
+
+    void CallDrawHorizontalLineTextureLambda(DrawTriangleStructure* params)
+    {
+        // NOTE. This is a hack. The game can pass arbitrary function pointer with WATCOM calling convention.
+        // I decided to suport it, for now, but it seems like the default handler is doing it's job just fine.
+#if WIN64
+#error "This function is not implemented for x64."
+#else
+
+#if defined(__WATCOMC__)
+        DrawHorizontalLineLambda(params);
+#else
+        __asm
+        {
+            push eax;
+            push ebx;
+            push ecx;
+            push edx;
+            push edi;
+
+            mov eax, params;
+            call DrawHorizontalLineLambda;
+
+            pop edi;
+            pop edx;
+            pop ecx;
+            pop ebx;
+            pop eax;
+        }
+#endif
+#endif
+    }
+
+    // 0x60034050
+    void DrawTriangleTextureDefault(RTLVX* a, RTLVX* b, RTLVX* c)
+    {
+        // Local vertex pointers for sorting (Top, Mid, Bottom)
+        RTLVX* vTop = a;
+        RTLVX* vMid = b;
+        RTLVX* vBottom = c;
+
+        // -------------------------------------------------------------
+        // STEP 1: Sort Vertices Vertically by Y-Coordinate (Ascending)
+        // -------------------------------------------------------------
+
+        if (vMid->XYZ.Y < vTop->XYZ.Y)
+        {
+            State.Vertexes.Start = vTop;
+            RTLVX* temp = vTop; vTop = vMid; vMid = temp;
+        }
+
+        if (vBottom->XYZ.Y < vTop->XYZ.Y)
+        {
+            State.Vertexes.Start = vTop;
+            RTLVX* temp = vTop; vTop = vBottom; vBottom = temp;
+        }
+
+        if (vBottom->XYZ.Y < vMid->XYZ.Y)
+        {
+            State.Vertexes.Start = vMid;
+            RTLVX* temp = vMid; vMid = vBottom; vBottom = temp;
+        }
+
+        if (vTop->UV.Y < State.Textures.Selected.WidthRatio1) { vTop->UV.Y = State.Textures.Selected.WidthRatio1; }
+        if (vMid->UV.Y < State.Textures.Selected.WidthRatio1) { vMid->UV.Y = State.Textures.Selected.WidthRatio1; }
+        if (vBottom->UV.Y < State.Textures.Selected.WidthRatio1) { vBottom->UV.Y = State.Textures.Selected.WidthRatio1; }
+
+        if (vTop->UV.X < State.Textures.Selected.WidthRatio1) { vTop->UV.X = State.Textures.Selected.WidthRatio1; }
+        if (vMid->UV.X < State.Textures.Selected.WidthRatio1) { vMid->UV.X = State.Textures.Selected.WidthRatio1; }
+        if (vBottom->UV.X < State.Textures.Selected.WidthRatio1) { vBottom->UV.X = State.Textures.Selected.WidthRatio1; }
+
+        // -------------------------------------------------------------
+        // STEP 2: Compute Edge Slopes and Total Heights
+        // -------------------------------------------------------------
+
+        f32 totalHeight = vBottom->XYZ.Y - vTop->XYZ.Y;
+        f32 invHeightTotal = 1.0f / totalHeight;
+
+        f32 dyTopMid = vMid->XYZ.Y - vTop->XYZ.Y;
+        f32 invDyTopMid = 1.0f / dyTopMid;
+
+        f32 invDyMidBottom = 1.0f / (vBottom->XYZ.Y - vMid->XYZ.Y);
+
+        f32 dxdyLong = (vBottom->XYZ.X - vTop->XYZ.X) * invHeightTotal;
+        f32 dxdyShortUpper = (vMid->XYZ.X - vTop->XYZ.X) * invDyTopMid;
+        f32 xLongAtMid = dxdyLong * dyTopMid + vTop->XYZ.X;
+
+        s32 dxdyShortUpperMulti = (s32)(dxdyShortUpper * 65536.0f);
+        s32 dxdyLongMulti = (s32)(dxdyLong * 65536.0f);
+
+        // -------------------------------------------------------------
+        // STEP 3: Y-Viewport Clipping & Scanline Range Setup
+        // -------------------------------------------------------------
+
+        s32 scanlineY = ADJUSTPIXELUP(vTop->XYZ.Y);
+        s32 scanlineMidY = ADJUSTPIXELDOWN(vMid->XYZ.Y);
+
+        if (vMid->XYZ.Y - (f32)scanlineMidY == 0.0f) { scanlineMidY--; }
+
+        if (scanlineY < State.ViewPort.Y0) { scanlineY = State.ViewPort.Y0; }
+        if (State.ViewPort.Y1 < scanlineMidY) { scanlineMidY = State.ViewPort.Y1; }
+
+        f32 yOffsetFromTop = (f32)scanlineY - vTop->XYZ.Y;
+
+        s32 xShortUpperMulti = (s32)((yOffsetFromTop * dxdyShortUpper + vTop->XYZ.X) * 65536.0f);
+        s32 xLongMulti = (s32)((yOffsetFromTop * dxdyLong + vTop->XYZ.X) * 65536.0f);
+
+        addr surface = (addr)State.Renderer.Surface.Surface + RendererSurfaceStride * scanlineY;
+
+        // -------------------------------------------------------------
+        // STEP 4: Texture UV Gradients Setup
+        // -------------------------------------------------------------
+
+        f32 du_dy = (vBottom->UV.X - vTop->UV.X) * invHeightTotal;
+        f32 dv_dy = (vBottom->UV.Y - vTop->UV.Y) * invHeightTotal;
+
+        f32 uAtMid = du_dy * dyTopMid + vTop->UV.X;
+        f32 vAtMid = dv_dy * dyTopMid + vTop->UV.Y;
+
+        f32 invDeltaX = 1.0f / (xLongAtMid - vMid->XYZ.X);
+
+        const f32 texWidth = State.Textures.Selected.WidthAsFloat;
+        const f32 texWidthSq = State.Textures.Selected.WidthSquaredAsFloat;
+
+        // Precompute texture gradient constants for span drawer
+        s32 step_u = (s32)((uAtMid - vMid->UV.X) * invDeltaX * texWidth * 32768.0f);
+        s32 step_v = (s32)((vAtMid - vMid->UV.Y) * invDeltaX * texWidthSq * 32768.0f);
+
+        // -------------------------------------------------------------
+        // STEP 5: PHASE 1 - Upper Half Rasterization (Top to Middle)
+        // -------------------------------------------------------------
+
+        if (xLongAtMid <= vMid->XYZ.X)
+        {
+            s32 scaledDuDy = (s32)(du_dy * texWidth * 32768.0f);
+            s32 scaledDvDy = (s32)(dv_dy * texWidthSq * 32768.0f);
+            s32 currentU = (s32)(yOffsetFromTop * du_dy + vTop->UV.X * texWidth * 32768.0f);
+            s32 currentV = (s32)(yOffsetFromTop * dv_dy + vTop->UV.Y * texWidthSq * 32768.0f);
+
+            for (; scanlineY <= scanlineMidY; scanlineY++)
+            {
+                DrawTriangleParams.Start = (u16*)(surface + ((xLongMulti + 0xFFFF) >> 16) * sizeof(u16));
+                DrawTriangleParams.End = (u16*)(surface + ((xShortUpperMulti - 1) >> 16) * sizeof(u16));
+
+                DrawTriangleParams.Pixels = State.Textures.Selected.Pixels;
+                DrawTriangleParams.Palette = State.Textures.Selected.Palette;
+                DrawTriangleParams.Modifier = State.Textures.Selected.ModifierV;
+
+                DrawTriangleParams.CurrentU = currentU;
+                DrawTriangleParams.CurrentV = currentV;
+
+                DrawTriangleParams.StepU = step_u;
+                DrawTriangleParams.StepV = step_v;
+
+                DrawHorizontalLineLambda == DrawHorizontalLineTextureDefault
+                    ? DrawHorizontalLineLambda(&DrawTriangleParams)
+                    : CallDrawHorizontalLineTextureLambda(&DrawTriangleParams);
+
+                // Step edge interpolators and texture coordinates
+                xShortUpperMulti += dxdyShortUpperMulti;
+                xLongMulti += dxdyLongMulti;
+                currentU += scaledDuDy;
+                currentV += scaledDvDy;
+
+                surface += State.Renderer.Settings.Width * sizeof(u16);
+            }
+
+            // -------------------------------------------------------------
+            // STEP 6: PHASE 2 - Lower Half Rasterization (Middle to Bottom)
+            // -------------------------------------------------------------
+
+            f32 dyBottomMid = vBottom->XYZ.Y - vMid->XYZ.Y;
+            f32 dxdyShortLower = (dyBottomMid != 0.0f) ? (vBottom->XYZ.X - vMid->XYZ.X) / dyBottomMid : 0.0f;
+            s32 dxdyShortLowerMulti = (s32)(dxdyShortLower * 65536.0f);
+
+            scanlineY = ADJUSTPIXELUP(vMid->XYZ.Y);
+            s32 scanlineBottomY = ADJUSTPIXELDOWN(vBottom->XYZ.Y);
+
+            if (vBottom->XYZ.Y - (f32)scanlineBottomY == 0.0f) { scanlineBottomY--; }
+
+            if (scanlineY < State.ViewPort.Y0) { scanlineY = State.ViewPort.Y0; }
+            if (State.ViewPort.Y1 < scanlineBottomY) { scanlineBottomY = State.ViewPort.Y1; }
+
+            f32 dyFromMid = (f32)scanlineY - vMid->XYZ.Y;
+            s32 xShortLowerMulti = (s32)((dyFromMid * dxdyShortLower + vMid->XYZ.X) * 65536.0f);
+
+            scaledDuDy = (s32)(du_dy * texWidth * 32768.0f);
+            scaledDvDy = (s32)(dv_dy * texWidthSq * 32768.0f);
+            currentU = (s32)((dyFromMid * du_dy + uAtMid) * texWidth * 32768.0f);
+            currentV = (s32)((dyFromMid * dv_dy + vAtMid) * texWidthSq * 32768.0f);
+
+            for (; scanlineY <= scanlineBottomY; scanlineY++)
+            {
+                DrawTriangleParams.Start = (u16*)(surface + ((xLongMulti + 0xFFFF) >> 16) * sizeof(u16));
+                DrawTriangleParams.End = (u16*)(surface + ((xShortLowerMulti - 1) >> 16) * sizeof(u16));
+
+                DrawTriangleParams.Pixels = State.Textures.Selected.Pixels;
+                DrawTriangleParams.Palette = State.Textures.Selected.Palette;
+                DrawTriangleParams.Modifier = State.Textures.Selected.ModifierV;
+
+                DrawTriangleParams.CurrentU = currentU;
+                DrawTriangleParams.CurrentV = currentV;
+
+                DrawTriangleParams.StepU = step_u;
+                DrawTriangleParams.StepV = step_v;
+
+                DrawHorizontalLineLambda == DrawHorizontalLineTextureDefault
+                    ? DrawHorizontalLineLambda(&DrawTriangleParams)
+                    : CallDrawHorizontalLineTextureLambda(&DrawTriangleParams);
+
+                // Step edge interpolators and texture coordinates
+                xShortLowerMulti += dxdyShortLowerMulti;
+                xLongMulti += dxdyLongMulti;
+                currentU += scaledDuDy;
+                currentV += scaledDvDy;
+
+                surface += State.Renderer.Settings.Width * sizeof(u16);
+            }
+        }
+        else
+        {
+            // --- Sub-case B: Short edge on left, Long edge on right (Alternate Orientation) ---
+            f32 du_dx_step = (vMid->UV.X - vTop->UV.X) * invDyTopMid;
+            f32 dv_dx_step = (vMid->UV.Y - vTop->UV.Y) * invDyTopMid;
+
+            s32 scaledDuDy = (s32)(du_dx_step * texWidth * 32768.0f);
+            s32 scaledDvDy = (s32)(dv_dx_step * texWidthSq * 32768.0f);
+
+            s32 currentU = (s32)((yOffsetFromTop * du_dx_step + vTop->UV.X) * texWidth * 32768.0f);
+            s32 currentV = (s32)((yOffsetFromTop * dv_dx_step + vTop->UV.Y) * texWidthSq * 32768.0f);
+
+            for (; scanlineY <= scanlineMidY; scanlineY++)
+            {
+                DrawTriangleParams.Start = (u16*)(surface + ((xShortUpperMulti + 0xFFFF) >> 16) * sizeof(u16));
+                DrawTriangleParams.End = (u16*)(surface + ((xLongMulti - 1) >> 16) * sizeof(u16));
+
+                DrawTriangleParams.Pixels = State.Textures.Selected.Pixels;
+                DrawTriangleParams.Palette = State.Textures.Selected.Palette;
+                DrawTriangleParams.Modifier = State.Textures.Selected.ModifierV;
+
+                DrawTriangleParams.CurrentU = currentU;
+                DrawTriangleParams.CurrentV = currentV;
+
+                DrawTriangleParams.StepU = step_u;
+                DrawTriangleParams.StepV = step_v;
+
+                DrawHorizontalLineLambda == DrawHorizontalLineTextureDefault
+                    ? DrawHorizontalLineLambda(&DrawTriangleParams)
+                    : CallDrawHorizontalLineTextureLambda(&DrawTriangleParams);
+
+                // Step edge interpolators and texture coordinates
+                xShortUpperMulti += dxdyShortUpperMulti;
+                xLongMulti += dxdyLongMulti;
+                currentU += scaledDuDy;
+                currentV += scaledDvDy;
+
+                surface += State.Renderer.Settings.Width * sizeof(u16);
+            }
+
+            // --- PHASE 2 (Sub-case B): Middle to Bottom ---
+            f32 dyBottomMid = vBottom->XYZ.Y - vMid->XYZ.Y;
+            f32 invDyBottomMid = (dyBottomMid != 0.0f) ? (1.0f / dyBottomMid) : 0.0f;
+            f32 dxdyShortLower = (vBottom->XYZ.X - vMid->XYZ.X) * invDyBottomMid;
+
+            s32 dxdyShortLowerMulti = (s32)(dxdyShortLower * 65536.0f);
+
+            f32 du_lower_step = (vBottom->UV.X - vMid->UV.X) * invDyBottomMid;
+            f32 dv_lower_step = (vBottom->UV.Y - vMid->UV.Y) * invDyBottomMid;
+
+            scanlineY = ADJUSTPIXELUP(vMid->XYZ.Y);
+            s32 scanlineBottomY = ADJUSTPIXELDOWN(vBottom->XYZ.Y);
+
+            if (vBottom->XYZ.Y - (f32)scanlineBottomY == 0.0f) { scanlineBottomY--; }
+            if (scanlineY < State.ViewPort.Y0) { scanlineY = State.ViewPort.Y0; }
+            if (State.ViewPort.Y1 < scanlineBottomY) { scanlineBottomY = State.ViewPort.Y1; }
+
+            f32 dyFromMid = (f32)scanlineY - vMid->XYZ.Y;
+            s32 xShortLowerMulti = (s32)((dyFromMid * dxdyShortLower + vMid->XYZ.X) * 65536.0f);
+
+            scaledDuDy = (s32)(du_lower_step * texWidth * 32768.0f);
+            scaledDvDy = (s32)(dv_lower_step * texWidthSq * 32768.0f);
+
+            currentU = (s32)((dyFromMid * du_lower_step + vMid->UV.X) * texWidth * 32768.0f);
+            currentV = (s32)((dyFromMid * dv_lower_step + vMid->UV.Y) * texWidthSq * 32768.0f);
+
+            for (; scanlineY <= scanlineBottomY; scanlineY++)
+            {
+                DrawTriangleParams.Start = (u16*)(surface + ((xShortLowerMulti + 0xFFFF) >> 16) * sizeof(u16));
+                DrawTriangleParams.End = (u16*)(surface + ((xLongMulti - 1) >> 16) * sizeof(u16));
+
+                DrawTriangleParams.Pixels = State.Textures.Selected.Pixels;
+                DrawTriangleParams.Palette = State.Textures.Selected.Palette;
+                DrawTriangleParams.Modifier = State.Textures.Selected.ModifierV;
+
+                DrawTriangleParams.CurrentU = currentU;
+                DrawTriangleParams.CurrentV = currentV;
+
+                DrawTriangleParams.StepU = step_u;
+                DrawTriangleParams.StepV = step_v;
+
+                DrawHorizontalLineLambda == DrawHorizontalLineTextureDefault
+                    ? DrawHorizontalLineLambda(&DrawTriangleParams)
+                    : CallDrawHorizontalLineTextureLambda(&DrawTriangleParams);
+
+                // Step edge interpolators and texture coordinates
+                xShortLowerMulti += dxdyShortLowerMulti;
+                xLongMulti += dxdyLongMulti;
+                currentU += scaledDuDy;
+                currentV += scaledDvDy;
+
+                surface += State.Renderer.Settings.Width * sizeof(u16);
+            }
+        }
+    }
+
+    // 0x60034c20
+    void DrawQuadViewPortTexture(RTLVX* vertex)
+    {
+        s32 x0 = (s32)(vertex->XYZ.X);
+        s32 y0 = (s32)(vertex->XYZ.Y);
+
+        s32 sx = x0 < State.ViewPort.X0 ? State.ViewPort.X0 : x0;
+        s32 sy = y0 < State.ViewPort.Y0 ? State.ViewPort.Y0 : y0;
+
+        s32 tsx = State.Textures.Selected.Width + x0;
+
+        if (State.ViewPort.X1 + 1 < (s32)State.Textures.Selected.Width + x0)
+        {
+            tsx = State.ViewPort.X1 + 1;
+        }
+
+        s32 tsy = State.ViewPort.Y1 + 1;
+
+        if ((s32)State.Textures.Selected.Width + y0 <= State.ViewPort.Y1 + 1)
+        {
+            tsy = State.Textures.Selected.Width + y0;
+        }
+
+        if (sx < (State.ViewPort.X1 + 1) && sy < (State.ViewPort.Y1 + 1)
+            && State.ViewPort.X0 <= tsx && State.ViewPort.Y0 <= tsy)
+        {
+            s32 dx = tsx - sx;
+            s32 tlx = (s32)State.Textures.Selected.Width - dx;
+
+            addr texture = (addr)State.Textures.Selected.Pixels
+                + (State.Textures.Selected.Width * (sy - y0) + (sx - x0)) * sizeof(u16);
+            addr surface = (addr)State.Renderer.Surface.Surface + RendererSurfaceStride * sy + sx * sizeof(u16);
+
+            s32 heigth = tsy - sy;
+            s32 width = dx / sizeof(u16);
+
+            for (s32 y = 0; y < heigth; y++, texture += tlx * 2)
+            {
+                u32* pixels = (u32*)surface;
+                u32* texels = (u32*)texture;
+
+                if (dx != 0)
+                {
+                    for (s32 x = 0; x < width; x++, pixels++, texels++)
+                    {
+                        u32 tex = texels[0];
+                        if (tex != 0x00)
+                        {
+                            if ((tex & 0xFFFF0000) == 0)
+                            {
+                                *(u16*)pixels = (u16)tex;
+                            }
+                            else
+                            {
+                                if ((tex & 0xFFFF) != 0)
+                                {
+                                    *pixels = tex;
+                                }
+                                else
+                                {
+                                    *(u16*)((addr)pixels + sizeof(u16)) = (u16)(tex >> 16);
+                                }
+                            }
+                        }
+                    }
+
+                    texture += dx * 2;
+                    surface += dx * 2;
+                }
+
+                if ((dx & 1) != 0)
+                {
+                    if (*(u16*)texture != 0x00)
+                    {
+                        *(u16*)surface = *(u16*)texture;
+                    }
+
+                    surface += 2 * sizeof(u16);
+                    texture += 2 * sizeof(u16);
+                }
+
+                surface += 4 * ((s32)RendererSurfaceStride / 2 - dx) / 2;
+            }
+        }
+    }
+
+    // 0x60034df0
+    void DrawQuadVertexColor(RTLVX* a, RTLVX* b, RTLVX* c, RTLVX* d)
+    {
+        s32 x0 = (s32)a->XYZ.X;
+        s32 y0 = (s32)a->XYZ.Y;
+        s32 w = (s32)(c->XYZ.X - a->XYZ.X);
+        s32 h = (s32)(c->XYZ.Y - a->XYZ.Y);
+
+        if (w >= 0 && h >= 0 && x0 <= State.ViewPort.X1 && y0 <= State.ViewPort.Y1)
+        {
+            s32 x1 = w + x0;
+            s32 y1 = h + y0;
+
+            if (State.ViewPort.X0 <= x1 && State.ViewPort.Y0 <= y1)
+            {
+                s32 width = w;
+
+                if (x0 < State.ViewPort.X0)
+                {
+                    x0 = 0;
+                    width = x1;
+                }
+
+                s32 height = h;
+
+                if (y0 < State.ViewPort.Y0)
+                {
+                    height = h + y0;
+                    y0 = 0;
+                }
+
+                if (State.ViewPort.X1 < x0 + width)
+                {
+                    width = width - ((x0 + width) - State.ViewPort.X1);
+                }
+
+                if (State.ViewPort.Y1 < height + y0)
+                {
+                    height = height - ((height + y0) - State.ViewPort.Y1);
+                }
+
+                addr surface = (addr)State.Renderer.Surface.Surface
+                    + x0 * sizeof(u16) + RendererSurfaceStride * y0;
+
+                u32 ar = a->Color & 0x00FF0000;
+                u32 ag = a->Color & 0x0000FF00;
+                u32 ab = a->Color & 0x000000FF;
+
+                u32 agm = ag * 0x100;
+                u32 abm = ab * 0x10000;
+
+                u32 br = b->Color & 0x00FF0000;
+                u32 bg = b->Color & 0x0000FF00;
+                u32 bb = b->Color & 0x000000FF;
+
+                s32 bgm = bg * 0x100;
+                u32 bbm = bb * 0x10000;
+
+                u32 cr = c->Color & 0x00FF0000;
+                u32 cg = c->Color & 0x0000FF00;
+                u32 cb = c->Color & 0x000000FF;
+
+                u32 cgm = cg * 0x100;
+                u32 cbm = cb * 0x10000;
+
+                u32 dr = d->Color & 0x00FF0000;
+                u32 dg = d->Color & 0x0000FF00;
+                u32 db = d->Color & 0x000000FF;
+
+                u32 dgm = dg * 0x100;
+                u32 dbm = db * 0x10000;
+
+                s32 delta_ad_red = (d->Color & 0x00FF0000) - ar;
+                s32 delta_cb_red = (c->Color & 0x00FF0000) - br;
+
+                for (s32 y = 0; y < height; y++, surface += RendererSurfaceStride)
+                {
+                    u16* pixels = (u16*)surface;
+
+                    u32 current_red = ar;
+                    u32 current_green_modifier = agm;
+                    u32 current_blue_modifier = abm;
+
+                    for (s32 x = 0; x < width; x++, pixels++)
+                    {
+                        u16 red = 0, green = 0;
+                        if (State.DX.Surfaces.Bits == GRAPHICS_BITS_PER_PIXEL_16)
+                        {
+                            red = (u16)((current_red >> 19) << 11);
+                            green = (u16)((current_green_modifier >> 19) << 6);
+                        }
+                        else
+                        {
+                            red = (u16)((current_red >> 19) << 10);
+                            green = (u16)((current_green_modifier >> 19) << 5);
+                        }
+
+                        *pixels = red | green | (u16)(current_blue_modifier >> 19);
+
+                        current_red += (s32)(br - ar) / w;
+                        current_green_modifier += (s32)(bgm - agm) / w;
+                        current_blue_modifier += (s32)(bbm - abm) / w;
+                    }
+
+                    ar += delta_ad_red / h;
+
+                    agm += (s32)(dgm - ag * 0x100) / h;
+                    abm += (s32)(dbm - ab * 0x10000) / h;
+
+                    br += delta_cb_red / h;
+
+                    bgm += (s32)(cgm - bg * 0x100) / h;
+                    bbm += (s32)(cbm - bb * 0x10000) / h;
+                }
+            }
+        }
+    }
+
+    // 0x60035190
+    void DrawQuadTextureDiagonal(RTLVX* a, RTLVX* c)
+    {
+        addr texture = (addr)State.Textures.Selected.Pixels;
+
+        s32 x0 = (s32)(a->XYZ.X);
+        s32 y0 = (s32)(a->XYZ.Y);
+        s32 w = (s32)(c->XYZ.X) - x0;
+        s32 h = (s32)(c->XYZ.Y) - y0;
+
+        if ((w & 1) != 0)
+        {
+            w = w + 1;
+        }
+
+        if ((h & 1) != 0)
+        {
+            h = h + 1;
+        }
+
+        if (w > 0 && h > 0
+            && x0 <= State.ViewPort.X1
+            && y0 <= State.ViewPort.Y1
+            && State.ViewPort.X0 <= (x0 + w)
+            && State.ViewPort.Y0 <= (y0 + h))
+        {
+            s32 uStep = (s32)((State.Textures.Selected.Width * (c->UV.X - a->UV.X) / (f32)w) * 65535.0f);
+            s32 vStep = (s32)((State.Textures.Selected.Height * (c->UV.Y - a->UV.Y) / (f32)h) * 65535.0f);
+
+            if (x0 < State.ViewPort.X0)
+            {
+                w += x0;
+                x0 = 0;
+            }
+
+            if (y0 < State.ViewPort.Y0)
+            {
+                h += y0;
+                y0 = 0;
+            }
+
+            if (State.ViewPort.X1 + 1 < (w + x0))
+            {
+                w = w - ((w + x0) - State.ViewPort.X1);
+            }
+
+            if (State.ViewPort.Y1 + 1 < (h + y0))
+            {
+                h = h - ((h + y0) - State.ViewPort.Y1);
+            }
+
+            s32 modifier = 0;
+            addr surface = (addr)State.Renderer.Surface.Surface
+                + RendererSurfaceStride * y0 + x0 * sizeof(u16);
+
+            for (s32 y = 0; y < h; y++, surface += RendererSurfaceStride)
+            {
+                s32 u = 0;
+                u16* pixels = (u16*)surface;
+
+                for (s32 x = 0; x < w / 2; x++, pixels += 2)
+                {
+                    s32 cu = u + uStep;
+                    u16 tex = *(u16*)(texture + (u >> 16) * sizeof(u16));
+
+                    u = cu + uStep;
+                    u16 pix = *(u16*)(texture + (cu >> 16) * sizeof(u16));
+
+                    if (pix == 0x00)
+                    {
+                        if (tex != 0x00)
+                        {
+                            pixels[0] = tex;
+                        }
+                    }
+                    else if (tex == 0x00)
+                    {
+                        pixels[1] = pix;
+                    }
+                    else
+                    {
+                        *(u32*)pixels = (((u32)pix) << 16) | (u32)tex;
+                    }
+                }
+
+                s32 md = (modifier + vStep) >> 16;
+                modifier += vStep - md * 0x10000;
+
+                texture += State.Textures.Selected.Width * md * sizeof(u16);
+            }
+        }
     }
 }

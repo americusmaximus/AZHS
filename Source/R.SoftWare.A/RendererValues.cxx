@@ -45,7 +45,7 @@ namespace RendererModuleValues
     u32 RedColorBitsOffset = 10;
     u32 GreenColorBitsSize = 5;
 
-    void* UnknownFunction = FUN_60033ff0;
+    Renderer::DrawHorizontalLineParametrizedFunction DrawHorizontalLineLambda = RendererModule::DrawHorizontalLineTextureDefault;
 
     RendererModuleDescriptor ModuleDescriptor;
 
@@ -61,25 +61,25 @@ namespace RendererModuleValues
         0, 0, 1, 1, 1, 0, 0, 1, 0, 0, -1
     }; // TODO
 
-    u32 Unknown32BitColors1[MAX_UNKNOWN_COLOR_ARRAY_COUNT] =
+    u32 Unknown15BitColors1[MAX_UNKNOWN_COLOR_ARRAY_COUNT] =
     {
         0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
         0x3DEF, 0x3DEF, 0x3DEF, 0x3DEF, 0x3DEF, 0x3DEF, 0x3DEF, 0x3DEF
     }; // TODO
 
-    u32 Unknown32BitColors2[MAX_UNKNOWN_COLOR_ARRAY_COUNT] =
+    u32 Unknown15BitColors2[MAX_UNKNOWN_COLOR_ARRAY_COUNT] =
     {
         0x0, 0x0, 0xC63, 0xC63, 0x0, 0x0, 0xC63, 0xC63,
         0x0, 0x0, 0xC63, 0xC63, 0x0, 0x0, 0xC63, 0xC63
     }; // TODO
 
-    u32 Unknown32BitColors3[MAX_UNKNOWN_COLOR_ARRAY_COUNT] =
+    u32 Unknown15BitColors3[MAX_UNKNOWN_COLOR_ARRAY_COUNT] =
     {
         0x0, 0x0, 0x0, 0x0, 0x1CE7, 0x1CE7, 0x1CE7, 0x1CE7,
         0x0, 0x0, 0x0, 0x0, 0x1CE7, 0x1CE7, 0x1CE7, 0x1CE7
     }; // TODO
 
-    u32 Unknown32BitColors4[MAX_UNKNOWN_COLOR_ARRAY_COUNT] =
+    u32 Unknown15BitColors4[MAX_UNKNOWN_COLOR_ARRAY_COUNT] =
     {
         0x0, 0x421, 0x0, 0x421, 0x0, 0x421, 0x0, 0x421,
         0x0, 0x421, 0x0, 0x421, 0x0, 0x421, 0x0, 0x421

@@ -467,7 +467,7 @@ namespace RendererModule
     }
 
     // 0x60003910
-    BOOL RendererSetTexturePixelsA1R5G6B5(u16* dst, const u16* src, const u32 count)
+    BOOL RendererSetTexturePixelsA1R5G5B5(u16* dst, const u16* src, const u32 count)
     {
         BOOL match = FALSE;
 
@@ -642,10 +642,10 @@ namespace RendererModule
             BlueRendererColorMask = 0x1f;
             NonGreenRendererColorMask = 0x7c1f;
 
-            State.Renderer.Colors.Unknown1 = Unknown32BitColors1;
-            State.Renderer.Colors.Unknown2 = Unknown32BitColors2;
-            State.Renderer.Colors.Unknown3 = Unknown32BitColors3;
-            State.Renderer.Colors.Unknown4 = Unknown32BitColors4;
+            State.Renderer.Colors.Unknown1 = Unknown15BitColors1;
+            State.Renderer.Colors.Unknown2 = Unknown15BitColors2;
+            State.Renderer.Colors.Unknown3 = Unknown15BitColors3;
+            State.Renderer.Colors.Unknown4 = Unknown15BitColors4;
 
             RedColorBitsOffset = 10;
             GreenColorBitsSize = 5;
@@ -965,9 +965,9 @@ namespace RendererModule
     // 0x60004c40
     u32 CalculateColor(u32 color, u32 fallback)
     {
-        const u32 b = (color & 0xff) >> 3;
-        const u32 g = color >> 8 & 0xff;
-        const u32 r = (color >> 0x10 & 0xff) >> 3;
+        const u32 b = (color & 0xFF) >> 3;
+        const u32 g = color >> 8 & 0xFF;
+        const u32 r = (color >> 0x10 & 0xFF) >> 3;
 
         if (State.DX.Surfaces.Bits == GRAPHICS_BITS_PER_PIXEL_16)
         {

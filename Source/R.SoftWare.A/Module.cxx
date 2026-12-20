@@ -114,7 +114,7 @@ namespace RendererModule
             end = (RTLVX*)a;
         }
 
-        CalculateVertexColor((s32)end->XYZ.X, (s32)end->XYZ.Y, end->Color);
+        CalculateVertexColor((s32)end->XYZ.X, (s32)end->XYZ.Y, begin->Color);
 
         // Bresenham's line algorithm
 
@@ -220,7 +220,35 @@ namespace RendererModule
     // a.k.a. THRASH_drawquad
     DLLAPI void STDCALLAPI DrawQuad(RVX* a, RVX* b, RVX* c, RVX* d)
     {
-        // TODO NOT IMPLEMENTED
+        if (State.Quad.DrawMode == 0)
+        {
+            DrawTriangle(a, b, c);
+            DrawTriangle(c, d, a);
+        }
+        else if (State.Renderer.Lambdas.Index == 0)
+        {
+            DrawQuadVertexColor((RTLVX*)a, (RTLVX*)b, (RTLVX*)c, (RTLVX*)d);
+        }
+        else if (State.Quad.DrawMode == 4)
+        {
+            DrawQuadColorMask3((RTLVX*)a, (RTLVX*)b, (RTLVX*)c, (RTLVX*)d);
+        }
+        else if (State.Renderer.Lambdas.Index == 7)
+        {
+            DrawQuadColorMask1((RTLVX*)a, (RTLVX*)b, (RTLVX*)c, (RTLVX*)d);
+        }
+        else if (State.Quad.DrawMode == 2)
+        {
+            DrawQuadViewPortTexture((RTLVX*)a);
+        }
+        else if (State.Quad.DrawMode == 3)
+        {
+            DrawQuadTextureDiagonal((RTLVX*)a, (RTLVX*)c);
+        }
+        else
+        {
+            DrawQuadColorMask2((RTLVX*)a, (RTLVX*)b, (RTLVX*)c, (RTLVX*)d);
+        }
     }
 
     // 0x60004fd0
@@ -504,7 +532,8 @@ namespace RendererModule
     // a.k.a. THRASH_setstate
     DLLAPI u32 STDCALLAPI SelectState(const u32 state, void* value)
     {
-        switch (state) {
+        switch (state)
+        {
         case RENDERER_MODULE_STATE_NONE:
         case RENDERER_MODULE_STATE_SELECT_DITHER_STATE:
         case RENDERER_MODULE_STATE_SELECT_TEXTURE_FILTER_STATE:
@@ -558,11 +587,11 @@ namespace RendererModule
         }
         case RENDERER_MODULE_STATE_SELECT_SHADE_STATE:
         {
-            const u32 depth = (u32)value;
-            if (depth == RENDERER_MODULE_DEPTH_INACTIVE
-                || depth == RENDERER_MODULE_DEPTH_ACTIVE)
+            const u32 mode = (u32)value;
+            if (mode == RENDERER_MODULE_SHADE_FLAT
+                || mode == RENDERER_MODULE_SHADE_GOURAUD)
             {
-                SetRendererShadeMode(depth);
+                SetRendererShadeMode(mode);
             }
 
             return RENDERER_MODULE_SUCCESS;
@@ -616,10 +645,10 @@ namespace RendererModule
 
             return RENDERER_MODULE_SUCCESS;
         }
-        case RENDERER_MODULE_STATE_701:
+        case RENDERER_MODULE_STATE_SELECT_DRAW_LINE_FUNCTION:
         {
-            SetRendererUnknownFunction(value);
-            SetActiveRendererLambda(FUN_60034050);
+            SetRendererDrawHorizontalLineDefaultFunction((DrawHorizontalLineParametrizedFunction)value);
+            SetActiveRendererLambda(DrawTriangleTextureDefault);
 
             return RENDERER_MODULE_SUCCESS;
         }
@@ -627,43 +656,18 @@ namespace RendererModule
         {
             switch ((u32)value)
             {
-            case 0: // TODO
-            {
-                SetRendererUnknownMode4(0, 0);
-
-                return RENDERER_MODULE_SUCCESS;
-            }
-            case 3: // TODO
-            {
-                SetRendererUnknownMode4(3, 1);
-
-                return RENDERER_MODULE_SUCCESS;
-            }
-            case 4: // TODO
-            {
-                SetRendererUnknownMode4(4, 1);
-
-                return RENDERER_MODULE_SUCCESS;
-            }
-            case 7: // TODO
-            {
-                SetRendererUnknownMode4(7, 1);
-
-                return RENDERER_MODULE_SUCCESS;
-            }
-            default:
-            {
-                SelectRendererLambdas();
-
-                return RENDERER_MODULE_SUCCESS;
-            }
+            case 0: { SetRendererUnknownMode4(0, 0); break; }
+            case 3: { SetRendererUnknownMode4(3, 1); break; }
+            case 4: { SetRendererUnknownMode4(4, 1); break; }
+            case 7: { SetRendererUnknownMode4(7, 1); break; }
+            default: { SelectRendererLambdas(); break; }
             }
 
             return RENDERER_MODULE_SUCCESS;
         }
-        case RENDERER_MODULE_STATE_703:
+        case RENDERER_MODULE_STATE_QUAD_DRAW_MODE:
         {
-            State.UnknownQuadValue = (u32)value;
+            State.Quad.DrawMode = (u32)value;
 
             return RENDERER_MODULE_SUCCESS;
         }
@@ -680,7 +684,7 @@ namespace RendererModule
 
             return RENDERER_MODULE_FAILURE;
         }
-        case RENDERER_MODULE_STATE_706:
+        case RENDERER_MODULE_STATE_SELECT_RENDERER_STATE:
         {
             State.Renderer.Lambdas.IndexGroup = ((u32)value) == 0 ? 0 : 1;
             SelectIndexedRendererLambdas();
@@ -699,7 +703,7 @@ namespace RendererModule
         if (tex == NULL)
         {
             State.Renderer.Lambdas.Index = 0;
-            State.Textures.Selected.UnknownSize = 0;
+            State.Textures.Selected.ModifierV = 0;
         }
         else
         {
@@ -707,31 +711,29 @@ namespace RendererModule
             State.Textures.Selected.Palette = tex->Palette;
             State.Textures.Selected.Width = tex->Width;
             State.Textures.Selected.WidthAsFloat = (f32)State.Textures.Selected.Width;
-
-            State.Textures.Selected.WidthRatio1 = 1.0f / (State.Textures.Selected.WidthAsFloat * 2.0f);
             State.Textures.Selected.WidthSquaredAsFloat =
                 State.Textures.Selected.WidthAsFloat * State.Textures.Selected.WidthAsFloat;
-
+            State.Textures.Selected.WidthRatio1 = 1.0f / (State.Textures.Selected.WidthAsFloat * 2.0f);
             State.Textures.Selected.Height = tex->Height;
 
             State.Renderer.Lambdas.Index = tex->Format2;
 
-            State.Textures.Selected.WidthOffset =
+            State.Textures.Selected.ModifierU =
                 (State.Textures.Selected.Width == 0 || State.Textures.Selected.Width == 1)
                 ? 0
-                : ((State.Textures.Selected.Width - 1) * 0x8000);
+                : ((State.Textures.Selected.Width + 0x1FFFF) * 0x8000);
 
             switch (State.Textures.Selected.Width)
             {
-            case 1: { State.Textures.Selected.UnknownSize = 0; break; }
-            case 2: { State.Textures.Selected.UnknownSize = 0x10000; break; }
-            case 4: { State.Textures.Selected.UnknownSize = 0x60000; break; }
-            case 8: { State.Textures.Selected.UnknownSize = 0x1c0000; break; }
-            case 16: { State.Textures.Selected.UnknownSize = 0x780000; break; }
-            case 32: { State.Textures.Selected.UnknownSize = 0x1f00000; break; }
-            case 64: { State.Textures.Selected.UnknownSize = 0x7e00000; break; }
-            case 128: { State.Textures.Selected.UnknownSize = 0x1fc00000; break; }
-            case 256: { State.Textures.Selected.UnknownSize = 0x7f800000; break; }
+            case 1: { State.Textures.Selected.ModifierV = 0; break; }
+            case 2: { State.Textures.Selected.ModifierV = 0x10000; break; }
+            case 4: { State.Textures.Selected.ModifierV = 0x60000; break; }
+            case 8: { State.Textures.Selected.ModifierV = 0x1C0000; break; }
+            case 16: { State.Textures.Selected.ModifierV = 0x780000; break; }
+            case 32: { State.Textures.Selected.ModifierV = 0x1F00000; break; }
+            case 64: { State.Textures.Selected.ModifierV = 0x7E00000; break; }
+            case 128: { State.Textures.Selected.ModifierV = 0x1FC00000; break; }
+            case 256: { State.Textures.Selected.ModifierV = 0x7F800000; break; }
             }
         }
 
@@ -804,6 +806,8 @@ namespace RendererModule
 
             texture->Previous = State.Textures.Current;
             State.Textures.Current = texture;
+
+            texture->PaletteCount = 0;
 
             switch (format) {
             case RENDERER_PIXEL_FORMAT_P8:
@@ -916,7 +920,7 @@ namespace RendererModule
                 }
                 else
                 {
-                    if (RendererSetTexturePixelsA1R5G6B5(tex->Pixels, (u16*)pixels, tex->Size / sizeof(u16)))
+                    if (RendererSetTexturePixelsA1R5G5B5(tex->Pixels, (u16*)pixels, tex->Size / sizeof(u16)))
                     {
                         tex->Format1 = RENDERER_PIXEL_FORMAT_R5G5B5;
 
