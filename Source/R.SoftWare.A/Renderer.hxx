@@ -305,6 +305,7 @@ namespace RendererModule
     void SetRendererDrawHorizontalLineDefaultFunction(Renderer::DrawHorizontalLineParametrizedFunction lambda);
 
     void DrawTriangleNone(Renderer::RTLVX* a, Renderer::RTLVX* b, Renderer::RTLVX* c);
+    void DrawTriangleVertexColor(Renderer::RTLVX* a, Renderer::RTLVX* b, Renderer::RTLVX* c);
 
     void DrawQuadColorMask1(Renderer::RTLVX* a, Renderer::RTLVX* b, Renderer::RTLVX* c, Renderer::RTLVX* d);
     void DrawQuadColorMask2(Renderer::RTLVX* a, Renderer::RTLVX* b, Renderer::RTLVX* c, Renderer::RTLVX* d);

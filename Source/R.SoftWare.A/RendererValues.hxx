@@ -56,6 +56,8 @@ namespace RendererModuleValues
 
     extern u16 VertexColor;                 // 0x6003f11c
 
+    extern f64 DrawTriangleValue;           // 0x606c23b0
+
     extern u32 Unknown15BitColors1[MAX_UNKNOWN_COLOR_ARRAY_COUNT];  // 0x6003f140
     extern u32 Unknown15BitColors2[MAX_UNKNOWN_COLOR_ARRAY_COUNT];  // 0x6003f1c0
     extern u32 Unknown15BitColors3[MAX_UNKNOWN_COLOR_ARRAY_COUNT];  // 0x6003f180

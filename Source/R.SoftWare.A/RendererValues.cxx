@@ -51,6 +51,8 @@ namespace RendererModuleValues
 
     u16 VertexColor = 0x000F;
 
+    f64 DrawTriangleValue;
+
     s32 UnknownArray06[MAX_UNKNOWN_COUNT] =
     {
         0, 0, 0, 0, 1, -1
