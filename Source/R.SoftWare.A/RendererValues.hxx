@@ -1,5 +1,5 @@
 /*
-vs
+Copyright (c) 2024 - 2026 Americus Maximus
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -29,32 +29,32 @@ SOFTWARE.
 
 namespace RendererModuleValues
 {
-    extern s32 RendererTextureFormatStates[MAX_USABLE_TEXTURE_FORMAT_COUNT]; // 0x6003f004
+    extern s32 RendererTextureFormatStates[MAX_USABLE_TEXTURE_FORMAT_COUNT];    // 0x6003f004
 
-    extern s32 UnknownArray06[MAX_UNKNOWN_COUNT]; // 0x6003f030 // TODO
-    
+    extern s32 UnknownArray06[MAX_UNKNOWN_COUNT];                               // 0x6003f030 // TODO
+
     extern s32 RendererDeviceIndex;         // 0x6003f094
 
-    extern s32 RendererVideoMode;	        // 0x6003f09c
+    extern s32 RendererVideoMode;           // 0x6003f09c
 
     extern s32 CullMode;                    // 0x6003f0a4
 
     extern s32 TexturePaletteCount;         // 0x6003f0e8
     extern s32 CurrentTexturePaletteCount;  // 0x6003f0ec
-    extern u32 RendererSurfaceStride;		// 0x6003f0f0
+    extern u32 RendererSurfaceStride;       // 0x6003f0f0
 
     extern u32 GreenRendererColorMask;      // 0x6003f340
     extern u32 RedRendererColorMask;        // 0x6003f344
     extern u32 BlueRendererColorMask;       // 0x6003f348
     extern u32 NonGreenRendererColorMask;   // 0x6003f34c
-    extern u32 RedColorBitsOffset;			// 0x6003f350
-    extern u32 GreenColorBitsSize;			// 0x6003f354
+    extern u32 RedColorBitsOffset;          // 0x6003f350
+    extern u32 GreenColorBitsSize;          // 0x6003f354
 
     extern Renderer::DrawHorizontalLineParametrizedFunction DrawHorizontalLineLambda;   // 0x6003f368
 
     extern RendererModule::RendererModuleDescriptor ModuleDescriptor; // 0x60041010
 
-    extern u16 VertexColor;					// 0x6003f11c
+    extern u16 VertexColor;                 // 0x6003f11c
 
     extern u32 Unknown15BitColors1[MAX_UNKNOWN_COLOR_ARRAY_COUNT];  // 0x6003f140
     extern u32 Unknown15BitColors2[MAX_UNKNOWN_COLOR_ARRAY_COUNT];  // 0x6003f1c0

@@ -268,7 +268,7 @@ namespace RendererModule
     // a.k.a. THRASH_drawtri
     DLLAPI void STDCALLAPI DrawTriangle(RVX* a, RVX* b, RVX* c)
     {
-        if ((AcquireNormal((f32x3*)a, (f32x3*)b, (f32x3*)c) & RENDERER_CULL_MODE_COUNTER_CLOCK_WISE) == CullMode)
+        if ((AcquireNormal((f32x3*)a, (f32x3*)b, (f32x3*)c) & RENDERER_CULL_MODE_COUNTER_CLOCK_WISE) != CullMode)
         {
             RTLVX* va = (RTLVX*)a;
             RTLVX* vb = (RTLVX*)b;
@@ -463,7 +463,7 @@ namespace RendererModule
                 const void* src = AcquireRendererSurface();
                 void* dst = desc.lpSurface;
 
-                for (u32 y = 0; y < State.Renderer.Settings.Height; y++)
+                for (s32 y = 0; y < State.Renderer.Settings.Height; y++)
                 {
                     CopyMemory(dst, src, RendererSurfaceStride);
 
@@ -711,9 +711,11 @@ namespace RendererModule
             State.Textures.Selected.Palette = tex->Palette;
             State.Textures.Selected.Width = tex->Width;
             State.Textures.Selected.WidthAsFloat = (f32)State.Textures.Selected.Width;
+
+            State.Textures.Selected.WidthRatio1 = 1.0f / (State.Textures.Selected.WidthAsFloat * 2.0f);
             State.Textures.Selected.WidthSquaredAsFloat =
                 State.Textures.Selected.WidthAsFloat * State.Textures.Selected.WidthAsFloat;
-            State.Textures.Selected.WidthRatio1 = 1.0f / (State.Textures.Selected.WidthAsFloat * 2.0f);
+
             State.Textures.Selected.Height = tex->Height;
 
             State.Renderer.Lambdas.Index = tex->Format2;
@@ -721,7 +723,7 @@ namespace RendererModule
             State.Textures.Selected.ModifierU =
                 (State.Textures.Selected.Width == 0 || State.Textures.Selected.Width == 1)
                 ? 0
-                : ((State.Textures.Selected.Width + 0x1FFFF) * 0x8000);
+                : ((State.Textures.Selected.Width - 1) * 0x8000);
 
             switch (State.Textures.Selected.Width)
             {
@@ -809,7 +811,8 @@ namespace RendererModule
 
             texture->PaletteCount = 0;
 
-            switch (format) {
+            switch (format)
+            {
             case RENDERER_PIXEL_FORMAT_P8:
             {
                 texture->Bits = GRAPHICS_BITS_PER_PIXEL_8;
@@ -885,7 +888,7 @@ namespace RendererModule
     {
         tex->Format2 = tex->Format1;
 
-        switch (tex->Format1)
+        switch (tex->Format2)
         {
         case RENDERER_PIXEL_FORMAT_P8:
         {
@@ -907,10 +910,7 @@ namespace RendererModule
         case RENDERER_PIXEL_FORMAT_R5G5B5:
         case RENDERER_PIXEL_FORMAT_R5G6B5:
         {
-            if (pixels == NULL)
-            {
-                return NULL;
-            }
+            if (pixels == NULL) { return NULL; }
 
             if (State.DX.Surfaces.Bits == GRAPHICS_BITS_PER_PIXEL_16)
             {
@@ -920,12 +920,12 @@ namespace RendererModule
                 }
                 else
                 {
-                    if (RendererSetTexturePixelsA1R5G5B5(tex->Pixels, (u16*)pixels, tex->Size / sizeof(u16)))
-                    {
-                        tex->Format1 = RENDERER_PIXEL_FORMAT_R5G5B5;
+                    tex->Format2 =
+                        RendererSetTexturePixelsA1R5G5B5(tex->Pixels, (u16*)pixels, tex->Size / sizeof(u16))
+                        ? RENDERER_PIXEL_FORMAT_R5G5B5
+                        : RENDERER_PIXEL_FORMAT_R5G6B5;
 
-                        break;
-                    }
+                    break;
                 }
             }
             else if (tex->Format2 == RENDERER_PIXEL_FORMAT_R5G6B5)
@@ -937,15 +937,13 @@ namespace RendererModule
             }
             else
             {
-                if (RendererSetTexturePixelsR5G5B5(tex->Pixels, (u16*)pixels, tex->Size / sizeof(u16)))
-                {
-                    tex->Format1 = RENDERER_PIXEL_FORMAT_R5G5B5;
+                tex->Format2 =
+                    RendererSetTexturePixelsR5G5B5(tex->Pixels, (u16*)pixels, tex->Size / sizeof(u16))
+                    ? RENDERER_PIXEL_FORMAT_R5G5B5
+                    : RENDERER_PIXEL_FORMAT_R5G6B5;
 
-                    break;
-                }
+                break;
             }
-
-            tex->Format1 = RENDERER_PIXEL_FORMAT_R5G6B5;
 
             break;
         }

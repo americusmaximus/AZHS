@@ -30,19 +30,19 @@ SOFTWARE.
 
 #include "DirectDraw.hxx"
 
-#define DEFAULT_DEVICE_AVAIABLE_VIDEO_MEMORY (16 * 1024 * 1024) /* ORIGINAL: 0x200000 (2 MB) */
-#define DEFAULT_RENDERER_MODE (-1)
-#define DEFAULT_RENDERER_SURFACE_STRIDE (GRAPHICS_RESOLUTION_640 * sizeof(u16))
-#define MAX_ACTIVE_SURFACE_COUNT 8
-#define MAX_ACTIVE_UNKNOWN_COUNT 4
-#define MAX_ACTIVE_USABLE_TEXTURE_FORMAT_COUNT 9
-#define MAX_UNKNOWN_COLOR_ARRAY_COUNT 16
-#define MAX_UNKNOWN_COUNT (MAX_ACTIVE_UNKNOWN_COUNT + 2)
-#define MAX_USABLE_TEXTURE_FORMAT_COUNT (MAX_ACTIVE_USABLE_TEXTURE_FORMAT_COUNT + 2)
-#define MIN_DEVICE_AVAIABLE_VIDEO_MEMORY (16 * 1024 * 1024) /* ORIGINAL: 0x8000 (32 KB) */
-#define RENDERER_SURFACE_ALIGNMENT_MASK 0xFFFFFF00
-#define RENDERER_SURFACE_SIZE_MODIFIER 256
-#define RENDERER_PALETTE_COLOR_COUNT 256
+#define DEFAULT_DEVICE_AVAIABLE_VIDEO_MEMORY    (16 * 1024 * 1024) /* ORIGINAL: 0x200000 (2 MB) */
+#define DEFAULT_RENDERER_MODE                   (-1)
+#define DEFAULT_RENDERER_SURFACE_STRIDE         (GRAPHICS_RESOLUTION_640 * sizeof(u16))
+#define MAX_ACTIVE_SURFACE_COUNT                8
+#define MAX_ACTIVE_UNKNOWN_COUNT                4
+#define MAX_ACTIVE_USABLE_TEXTURE_FORMAT_COUNT  9
+#define MAX_UNKNOWN_COLOR_ARRAY_COUNT           16
+#define MAX_UNKNOWN_COUNT                       (MAX_ACTIVE_UNKNOWN_COUNT + 2)
+#define MAX_USABLE_TEXTURE_FORMAT_COUNT         (MAX_ACTIVE_USABLE_TEXTURE_FORMAT_COUNT + 2)
+#define MIN_DEVICE_AVAIABLE_VIDEO_MEMORY        (16 * 1024 * 1024) /* ORIGINAL: 0x8000 (32 KB) */
+#define RENDERER_SURFACE_ALIGNMENT_MASK         0xFFFFFF00
+#define RENDERER_SURFACE_SIZE_MODIFIER          256
+#define RENDERER_PALETTE_COLOR_COUNT            256
 
 #define RENDERER_CULL_MODE_CLOCK_WISE           0x00000000
 #define RENDERER_CULL_MODE_NONE                 0x00000001
@@ -101,8 +101,8 @@ namespace RendererModule
     {
         struct
         {
-            GUID* ID;   // 0x6003e098
-            GUID Value; // 0x60040090
+            GUID* ID;       // 0x6003e098
+            GUID Value;     // 0x60040090
         } Device;
 
         struct
@@ -177,8 +177,8 @@ namespace RendererModule
             struct
             {
                 u32 Length; // 0x6003f0f4
-                u32 Width;  // 0x6003f0f8
-                u32 Height; // 0x6003f0fc
+                s32 Width;  // 0x6003f0f8
+                s32 Height; // 0x6003f0fc
             } Settings;
 
             struct
@@ -291,9 +291,10 @@ namespace RendererModule
     void RendererSetTexturePixelsR5G6B5(u16* dst, const u16* src, const u32 count);
     BOOL RendererSetTexturePixelsR5G5B5(u16* dst, const u16* src, const u32 count);
 
-    void SelectIndexedRendererLambdas();
     inline u32 AcquireNormal(const f32x3* a, const f32x3* b, const f32x3* c) { const s32 value = (s32)((b->X - a->X) * (c->Y - a->Y) - (c->X - a->X) * (b->Y - a->Y)); return *(u32*)&value; }
-    void SelectRendererLambdas();
+
+    void SelectIndexedRendererLambdas(void);
+    void SelectRendererLambdas(void);
     void SelectRendererMaterial(const u32 value);
     void SetRendererShadeMode(const u32 mode);
     void SetRendererUnknownMode1(const u32 mode);
