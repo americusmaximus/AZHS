@@ -325,9 +325,11 @@ namespace RendererModule
     void DrawTriangleTextureBlend3Version2(Renderer::RTLVX* a, Renderer::RTLVX* b, Renderer::RTLVX* c);
     void DrawTriangleTextureBlend4Version2(Renderer::RTLVX* a, Renderer::RTLVX* b, Renderer::RTLVX* c);
 
+    void DrawTriangleTextureBlendTransparentBlack1Version1(Renderer::RTLVX* a, Renderer::RTLVX* b, Renderer::RTLVX* c);
     void DrawTriangleTextureBlendTransparentBlack3Version1(Renderer::RTLVX* a, Renderer::RTLVX* b, Renderer::RTLVX* c);
     void DrawTriangleTextureBlendTransparentBlack4Version1(Renderer::RTLVX* a, Renderer::RTLVX* b, Renderer::RTLVX* c);
 
+    void DrawTriangleTextureBlendTransparentBlack1Version2(Renderer::RTLVX* a, Renderer::RTLVX* b, Renderer::RTLVX* c);
     void DrawTriangleTextureBlendTransparentBlack3Version2(Renderer::RTLVX* a, Renderer::RTLVX* b, Renderer::RTLVX* c);
     void DrawTriangleTextureBlendTransparentBlack4Version2(Renderer::RTLVX* a, Renderer::RTLVX* b, Renderer::RTLVX* c);
 
