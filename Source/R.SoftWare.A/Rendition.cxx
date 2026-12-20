@@ -36,6 +36,9 @@ namespace RendererModule
 {
     DrawTriangleStructure DrawTriangleParams;
 
+    // 0x6002fe10
+    void DrawTriangleNone(RTLVX* a, RTLVX* b, RTLVX* c) {}
+
     // 0x600335a0
     void CalculateQuadColor(u32 color, u32 fallback)
     {
@@ -146,7 +149,7 @@ namespace RendererModule
 
                         if (indx != 0)
                         {
-                            *pixels = State.Quad.Colors[(indx & 0xFF) >> 4];
+                            *pixels = State.Quad.Colors[(u32)((u8)indx & 0xFFFFFF1F) >> 1];
                         }
                     }
 
@@ -404,6 +407,28 @@ namespace RendererModule
     void SetRendererDrawHorizontalLineDefaultFunction(DrawHorizontalLineParametrizedFunction lambda)
     {
         DrawHorizontalLineLambda = lambda;
+    }
+
+    // 0x60033ff0
+    void DrawHorizontalLineTextureDefault(DrawTriangleStructure* params)
+    {
+        u16* start = params->Start;
+        u16* end = params->End;
+
+        u32 currentU = params->CurrentU;
+        u32 currentV = params->CurrentV;
+        const u32 stepU = params->StepU;
+        const u32 stepV = params->StepV;
+
+        const u32 modifier = params->Modifier;
+        const u16* pixels = params->Pixels;
+
+        for (; start <= end; start++)
+        {
+            currentU += stepU;
+            currentV += stepV;
+            *start = pixels[((currentV & modifier) + currentU) >> 15];
+        }
     }
 
     void CallDrawHorizontalLineTextureLambda(DrawTriangleStructure* params)
