@@ -725,8 +725,8 @@ namespace RendererModule
             State.Renderer.Lambdas.Lambdas[0][3].Lambdas[0] = DrawTriangleNone;
             State.Renderer.Lambdas.Lambdas[0][3].Lambdas[1] = DrawTriangleTextureBlendColorMask1Version1;
             State.Renderer.Lambdas.Lambdas[0][3].Lambdas[2] = DrawTriangleTextureBlendColorMask1Version1;
-            State.Renderer.Lambdas.Lambdas[0][3].Lambdas[3] = DrawTriangleNone; //60023d00;
-            State.Renderer.Lambdas.Lambdas[0][3].Lambdas[4] = DrawTriangleNone; //60023d00;
+            State.Renderer.Lambdas.Lambdas[0][3].Lambdas[3] = DrawTriangleTextureBlendColorMask2Version1;
+            State.Renderer.Lambdas.Lambdas[0][3].Lambdas[4] = DrawTriangleTextureBlendColorMask2Version1;
             State.Renderer.Lambdas.Lambdas[0][3].Lambdas[5] = DrawTriangleNone; //60022750;
             State.Renderer.Lambdas.Lambdas[0][3].Lambdas[6] = DrawTriangleNone; //60022750;
             State.Renderer.Lambdas.Lambdas[0][3].Lambdas[7] = DrawTriangleTextureBlendColorMask4Version1;
@@ -734,8 +734,8 @@ namespace RendererModule
             State.Renderer.Lambdas.Lambdas[1][3].Lambdas[0] = DrawTriangleNone;
             State.Renderer.Lambdas.Lambdas[1][3].Lambdas[1] = DrawTriangleTextureBlendColorMask1Version2;
             State.Renderer.Lambdas.Lambdas[1][3].Lambdas[2] = DrawTriangleTextureBlendColorMask1Version2;
-            State.Renderer.Lambdas.Lambdas[1][3].Lambdas[3] = DrawTriangleNone; //60024760;
-            State.Renderer.Lambdas.Lambdas[1][3].Lambdas[4] = DrawTriangleNone; //60024760;
+            State.Renderer.Lambdas.Lambdas[1][3].Lambdas[3] = DrawTriangleTextureBlendColorMask2Version2;
+            State.Renderer.Lambdas.Lambdas[1][3].Lambdas[4] = DrawTriangleTextureBlendColorMask2Version2;
             State.Renderer.Lambdas.Lambdas[1][3].Lambdas[5] = DrawTriangleNone; //600231b0;
             State.Renderer.Lambdas.Lambdas[1][3].Lambdas[6] = DrawTriangleNone; //600231b0;
             State.Renderer.Lambdas.Lambdas[1][3].Lambdas[7] = DrawTriangleTextureBlendColorMask4Version2;
