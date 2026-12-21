@@ -12806,6 +12806,540 @@ namespace RendererModule
         }
     }
 
+    // 0x60031b00
+    void DrawHorizontalLineVertexColor15Bit(u16* start, const u16* end)
+    {
+        for (; start <= end; start++)
+        {
+            *start = (u16)(((State.Draw.Colors.Red >> 9) & 0x7C00)
+                | ((State.Draw.Colors.Green >> 14) & 0x3E0)
+                | ((State.Draw.Colors.Blue >> 19) & 0x1F));
+
+            State.Draw.Colors.Red += State.Draw.Colors.Delta.Red;
+            State.Draw.Colors.Green += State.Draw.Colors.Delta.Green;
+            State.Draw.Colors.Blue += State.Draw.Colors.Delta.Blue;
+        }
+    }
+
+    // 0x60031b90
+    void DrawHorizontalLineVertexColor16Bit(u16* start, const u16* end)
+    {
+        for (; start <= end; start++)
+        {
+            *start = (u16)(((State.Draw.Colors.Red >> 8) & 0xF800)
+                | ((State.Draw.Colors.Green >> 13) & 0x7E0)
+                | ((State.Draw.Colors.Blue >> 19) & 0x1F));
+
+            State.Draw.Colors.Red += State.Draw.Colors.Delta.Red;
+            State.Draw.Colors.Green += State.Draw.Colors.Delta.Green;
+            State.Draw.Colors.Blue += State.Draw.Colors.Delta.Blue;
+        }
+    }
+
+    // 0x60031c20
+    void DrawTriangleVertexColor15Bit(RTLVX* a, RTLVX* b, RTLVX* c)
+    {
+        // Local vertex pointers for sorting (Top, Mid, Bottom)
+        RTLVX* vTop = a;
+        RTLVX* vMid = b;
+        RTLVX* vBottom = c;
+
+        // -------------------------------------------------------------
+        // STEP 1: Sort Vertices Vertically by Y-Coordinate (Ascending)
+        // -------------------------------------------------------------
+
+        if (vMid->XYZ.Y < vTop->XYZ.Y)
+        {
+            State.Vertexes.Start = vTop;
+            RTLVX* temp = vTop; vTop = vMid; vMid = temp;
+        }
+
+        if (vBottom->XYZ.Y < vTop->XYZ.Y)
+        {
+            State.Vertexes.Start = vTop;
+            RTLVX* temp = vTop; vTop = vBottom; vBottom = temp;
+        }
+
+        if (vBottom->XYZ.Y < vMid->XYZ.Y)
+        {
+            State.Vertexes.Start = vMid;
+            RTLVX* temp = vMid; vMid = vBottom; vBottom = temp;
+        }
+
+        // -------------------------------------------------------------
+        // STEP 2: Compute Edge Slopes and Total Heights
+        // -------------------------------------------------------------
+
+        f32 totalHeight = vBottom->XYZ.Y - vTop->XYZ.Y;
+        f32 invHeightTotal = 1.0f / totalHeight;
+
+        f32 dyTopMid = vMid->XYZ.Y - vTop->XYZ.Y;
+        f32 invDyTopMid = 1.0f / dyTopMid;
+
+        f32 invDyMidBottom = 1.0f / (vBottom->XYZ.Y - vMid->XYZ.Y);
+
+        f32 dxdyLong = (vBottom->XYZ.X - vTop->XYZ.X) * invHeightTotal;
+        f32 dxdyShortUpper = (vMid->XYZ.X - vTop->XYZ.X) * invDyTopMid;
+        f32 xLongAtMid = dxdyLong * dyTopMid + vTop->XYZ.X;
+
+        s32 dxdyShortUpperMulti = (s32)(dxdyShortUpper * 65536.0f);
+        s32 dxdyLongMulti = (s32)(dxdyLong * 65536.0f);
+
+        // -------------------------------------------------------------
+        // STEP 3: Y-Viewport Clipping & Scanline Range Setup
+        // -------------------------------------------------------------
+
+        s32 scanlineY = ADJUSTPIXELUP(vTop->XYZ.Y);
+        s32 scanlineMidY = ADJUSTPIXELDOWN(vMid->XYZ.Y);
+
+        if (vMid->XYZ.Y - (f32)scanlineMidY == 0.0f) { scanlineMidY--; }
+
+        if (scanlineY < State.ViewPort.Y0) { scanlineY = State.ViewPort.Y0; }
+        if (State.ViewPort.Y1 < scanlineMidY) { scanlineMidY = State.ViewPort.Y1; }
+
+        f32 yOffsetFromTop = (f32)scanlineY - vTop->XYZ.Y;
+
+        s32 xShortUpperMulti = (s32)((yOffsetFromTop * dxdyShortUpper + vTop->XYZ.X) * 65536.0f);
+        s32 xLongMulti = (s32)((yOffsetFromTop * dxdyLong + vTop->XYZ.X) * 65536.0f);
+
+        addr surface = (addr)State.Renderer.Surface.Surface + RendererSurfaceStride * scanlineY;
+
+        // -------------------------------------------------------------
+        // STEP 4: Texture UV Gradients Setup
+        // -------------------------------------------------------------
+
+        f32 invDeltaX = 1.0f / (xLongAtMid - vMid->XYZ.X);
+
+        f32 topRed = (f32)(vTop->Color & 0x00FF0000);
+        f32 midRed = (f32)(vMid->Color & 0x00FF0000);
+        f32 bottomRed = (f32)(vBottom->Color & 0x00FF0000);
+
+        f32 midTopDeltaRed = (midRed - topRed) * invDyTopMid;
+        f32 bottomTopDeltaRed = (bottomRed - topRed) * invHeightTotal;
+        f32 bottomMidDeltaRed = (bottomRed - midRed) * invDyMidBottom;
+
+        s32 redDeltaColor = (s32)(((bottomTopDeltaRed * dyTopMid + topRed) - midRed) * invDeltaX);
+
+        f32 topGreen = (f32)((vTop->Color & 0x0000FF00) << 8);
+        f32 midGreen = (f32)((vMid->Color & 0x0000FF00) << 8);
+        f32 bottomGreen = (f32)((vBottom->Color & 0x0000FF00) << 8);
+
+        f32 midTopDeltaGreen = (midGreen - topGreen) * invDyTopMid;
+        f32 bottomTopDeltaGreen = (bottomGreen - topGreen) * invHeightTotal;
+        f32 bottomMidDeltaGreen = (bottomGreen - midGreen) * invDyMidBottom;
+
+        s32 greenDeltaColor = (s32)(((bottomTopDeltaGreen * dyTopMid + topGreen) - midGreen) * invDeltaX);
+
+        f32 topBlue = (f32)((vTop->Color & 0x000000FF) << 16);
+        f32 midBlue = (f32)((vMid->Color & 0x000000FF) << 16);
+        f32 bottomBlue = (f32)((vBottom->Color & 0x000000FF) << 16);
+
+        f32 midTopDeltaBlue = (midBlue - topBlue) * invDyTopMid;
+        f32 bottomTopDeltaBlue = (bottomBlue - topBlue) * invHeightTotal;
+        f32 bottomMidDeltaBlue = (bottomBlue - midBlue) * invDyMidBottom;
+
+        s32 blueDeltaColor = (s32)(((bottomTopDeltaBlue * dyTopMid + topBlue) - midBlue) * invDeltaX);
+
+        // -------------------------------------------------------------
+        // STEP 5 and STEP 6
+        // -------------------------------------------------------------
+
+        if (vMid->XYZ.X < xLongAtMid)
+        {
+            s32 currentRed = (s32)(yOffsetFromTop * midTopDeltaRed + topRed);
+            s32 currentGreen = (s32)(yOffsetFromTop * midTopDeltaGreen + topGreen);
+            s32 currentBlue = (s32)(yOffsetFromTop * midTopDeltaBlue + topBlue);
+
+            for (; scanlineY <= scanlineMidY; scanlineY++)
+            {
+                State.Draw.Colors.Delta.Red = redDeltaColor;
+                State.Draw.Colors.Delta.Green = greenDeltaColor;
+                State.Draw.Colors.Delta.Blue = blueDeltaColor;
+
+                State.Draw.Colors.Red = currentRed;
+                State.Draw.Colors.Green = currentGreen;
+                State.Draw.Colors.Blue = currentBlue;
+
+                u16* start = (u16*)(surface + ((xShortUpperMulti + 0xFFFF) >> 16) * sizeof(u16));
+                u16* end = (u16*)(surface + ((xLongMulti - 1) >> 16) * sizeof(u16));
+
+                DrawHorizontalLineVertexColor15Bit(start, end);
+
+                xShortUpperMulti += dxdyShortUpperMulti;
+                xLongMulti += dxdyLongMulti;
+
+                currentRed += (s32)(midTopDeltaRed);
+                currentGreen += (s32)(midTopDeltaGreen);
+                currentBlue += (s32)(midTopDeltaBlue);
+
+                surface += State.Renderer.Settings.Width * sizeof(u16);
+            }
+
+            f32 scanLineStep = (vBottom->XYZ.X - vMid->XYZ.X) * (1.0f / (vBottom->XYZ.Y - vMid->XYZ.Y));
+            f32 scanLineDelta = scanLineStep * 65536.0f;
+
+            scanlineY = ADJUSTPIXELUP(vMid->XYZ.Y);
+            s32 scanlineBottomY = ADJUSTPIXELDOWN(vBottom->XYZ.Y);
+
+            if (vBottom->XYZ.Y - (f32)scanlineBottomY == 0.0f) { scanlineBottomY--; }
+            if (scanlineY < State.ViewPort.Y0) { scanlineY = State.ViewPort.Y0; }
+            if (State.ViewPort.Y1 < scanlineBottomY) { scanlineBottomY = State.ViewPort.Y1; }
+
+            f32 dyFromMid = (f32)scanlineY - vMid->XYZ.Y;
+
+            scanlineMidY = (s32)((dyFromMid * scanLineStep + vMid->XYZ.X) * 65536.0f);
+
+            currentRed = (s32)(dyFromMid * bottomMidDeltaRed + midRed);
+            currentGreen = (s32)(dyFromMid * bottomMidDeltaGreen + midGreen);
+            currentBlue = (s32)(dyFromMid * bottomMidDeltaBlue + midBlue);
+
+            for (; scanlineY <= scanlineBottomY; scanlineY++)
+            {
+                State.Draw.Colors.Red = currentRed;
+                State.Draw.Colors.Green = currentGreen;
+                State.Draw.Colors.Blue = currentBlue;
+
+                State.Draw.Colors.Delta.Red = redDeltaColor;
+                State.Draw.Colors.Delta.Green = greenDeltaColor;
+                State.Draw.Colors.Delta.Blue = blueDeltaColor;
+
+                u16* start = (u16*)(surface + ((scanlineMidY + 0xFFFF) >> 16) * sizeof(u16));
+                u16* end = (u16*)(surface + ((xLongMulti - 1) >> 16) * sizeof(u16));
+
+                DrawHorizontalLineVertexColor15Bit(start, end);
+
+                scanlineMidY += (s32)scanLineDelta;
+                xLongMulti += dxdyLongMulti;
+
+                currentRed += (s32)(bottomMidDeltaRed);
+                currentGreen += (s32)(bottomMidDeltaGreen);
+                currentBlue += (s32)(bottomMidDeltaBlue);
+
+                surface += State.Renderer.Settings.Width * sizeof(u16);
+            }
+        }
+        else
+        {
+            s32 currentRed = (s32)(yOffsetFromTop * bottomTopDeltaRed + topRed);
+            s32 currentGreen = (s32)(yOffsetFromTop * bottomTopDeltaGreen + topGreen);
+            s32 currentBlue = (s32)(yOffsetFromTop * bottomTopDeltaBlue + topBlue);
+
+            for (; scanlineY <= scanlineMidY; scanlineY++)
+            {
+                State.Draw.Colors.Delta.Red = redDeltaColor;
+                State.Draw.Colors.Delta.Green = greenDeltaColor;
+                State.Draw.Colors.Delta.Blue = blueDeltaColor;
+
+                State.Draw.Colors.Red = currentRed;
+                State.Draw.Colors.Green = currentGreen;
+                State.Draw.Colors.Blue = currentBlue;
+
+                u16* start = (u16*)(surface + ((xLongMulti + 0xFFFF) >> 16) * sizeof(u16));
+                u16* end = (u16*)(surface + ((xShortUpperMulti - 1) >> 16) * sizeof(u16));
+
+                DrawHorizontalLineVertexColor15Bit(start, end);
+
+                xShortUpperMulti += dxdyShortUpperMulti;
+                xLongMulti += dxdyLongMulti;
+
+                currentRed += (s32)(bottomTopDeltaRed);
+                currentGreen += (s32)(bottomTopDeltaGreen);
+                currentBlue += (s32)(bottomTopDeltaBlue);
+
+                surface = surface + State.Renderer.Settings.Width * 2;
+            }
+
+            f32 scanLineStep = (vBottom->XYZ.X - vMid->XYZ.X) * (1.0f / (vBottom->XYZ.Y - vMid->XYZ.Y));
+            f32 scanLineDelta = scanLineStep * 65536.0f;
+
+            scanlineY = ADJUSTPIXELUP(vMid->XYZ.Y);
+            s32 scanlineBottomY = ADJUSTPIXELDOWN(vBottom->XYZ.Y);
+
+            if (vBottom->XYZ.Y - (f32)scanlineBottomY == 0.0f) { scanlineBottomY--; }
+            if (scanlineY < State.ViewPort.Y0) { scanlineY = State.ViewPort.Y0; }
+            if (State.ViewPort.Y1 < scanlineBottomY) { scanlineBottomY = State.ViewPort.Y1; }
+
+            scanlineMidY = (s32)((((f32)scanlineY - vMid->XYZ.Y) * scanLineStep + vMid->XYZ.X) * 65536.0f);
+
+            for (; scanlineY <= scanlineBottomY; scanlineY++)
+            {
+                State.Draw.Colors.Delta.Red = redDeltaColor;
+                State.Draw.Colors.Delta.Green = greenDeltaColor;
+                State.Draw.Colors.Delta.Blue = blueDeltaColor;
+
+                State.Draw.Colors.Red = currentRed;
+                State.Draw.Colors.Green = currentGreen;
+                State.Draw.Colors.Blue = currentBlue;
+
+                u16* start = (u16*)(surface + ((xLongMulti + 0xFFFF) >> 16) * sizeof(u16));
+                u16* end = (u16*)(surface + ((scanlineMidY - 1) >> 16) * sizeof(u16));
+
+                DrawHorizontalLineVertexColor15Bit(start, end);
+
+                scanlineMidY += (s32)(scanLineDelta);
+                xLongMulti += dxdyLongMulti;
+
+                currentRed += (s32)(bottomTopDeltaRed);
+                currentGreen += (s32)(bottomTopDeltaGreen);
+                currentBlue += (s32)(bottomTopDeltaBlue);
+
+                surface += State.Renderer.Settings.Width * sizeof(u16);
+            }
+        }
+    }
+
+    // 0x60032900
+    void DrawTriangleVertexColor16Bit(RTLVX* a, RTLVX* b, RTLVX* c)
+    {
+        // Local vertex pointers for sorting (Top, Mid, Bottom)
+        RTLVX* vTop = a;
+        RTLVX* vMid = b;
+        RTLVX* vBottom = c;
+
+        // -------------------------------------------------------------
+        // STEP 1: Sort Vertices Vertically by Y-Coordinate (Ascending)
+        // -------------------------------------------------------------
+
+        if (vMid->XYZ.Y < vTop->XYZ.Y)
+        {
+            State.Vertexes.Start = vTop;
+            RTLVX* temp = vTop; vTop = vMid; vMid = temp;
+        }
+
+        if (vBottom->XYZ.Y < vTop->XYZ.Y)
+        {
+            State.Vertexes.Start = vTop;
+            RTLVX* temp = vTop; vTop = vBottom; vBottom = temp;
+        }
+
+        if (vBottom->XYZ.Y < vMid->XYZ.Y)
+        {
+            State.Vertexes.Start = vMid;
+            RTLVX* temp = vMid; vMid = vBottom; vBottom = temp;
+        }
+
+        // -------------------------------------------------------------
+        // STEP 2: Compute Edge Slopes and Total Heights
+        // -------------------------------------------------------------
+
+        f32 totalHeight = vBottom->XYZ.Y - vTop->XYZ.Y;
+        f32 invHeightTotal = 1.0f / totalHeight;
+
+        f32 dyTopMid = vMid->XYZ.Y - vTop->XYZ.Y;
+        f32 invDyTopMid = 1.0f / dyTopMid;
+
+        f32 invDyMidBottom = 1.0f / (vBottom->XYZ.Y - vMid->XYZ.Y);
+
+        f32 dxdyLong = (vBottom->XYZ.X - vTop->XYZ.X) * invHeightTotal;
+        f32 dxdyShortUpper = (vMid->XYZ.X - vTop->XYZ.X) * invDyTopMid;
+        f32 xLongAtMid = dxdyLong * dyTopMid + vTop->XYZ.X;
+
+        s32 dxdyShortUpperMulti = (s32)(dxdyShortUpper * 65536.0f);
+        s32 dxdyLongMulti = (s32)(dxdyLong * 65536.0f);
+
+        // -------------------------------------------------------------
+        // STEP 3: Y-Viewport Clipping & Scanline Range Setup
+        // -------------------------------------------------------------
+
+        s32 scanlineY = ADJUSTPIXELUP(vTop->XYZ.Y);
+        s32 scanlineMidY = ADJUSTPIXELDOWN(vMid->XYZ.Y);
+
+        if (vMid->XYZ.Y - (f32)scanlineMidY == 0.0f) { scanlineMidY--; }
+
+        if (scanlineY < State.ViewPort.Y0) { scanlineY = State.ViewPort.Y0; }
+        if (State.ViewPort.Y1 < scanlineMidY) { scanlineMidY = State.ViewPort.Y1; }
+
+        f32 yOffsetFromTop = (f32)scanlineY - vTop->XYZ.Y;
+
+        s32 xShortUpperMulti = (s32)((yOffsetFromTop * dxdyShortUpper + vTop->XYZ.X) * 65536.0f);
+        s32 xLongMulti = (s32)((yOffsetFromTop * dxdyLong + vTop->XYZ.X) * 65536.0f);
+
+        addr surface = (addr)State.Renderer.Surface.Surface + RendererSurfaceStride * scanlineY;
+
+        // -------------------------------------------------------------
+        // STEP 4: Texture UV Gradients Setup
+        // -------------------------------------------------------------
+
+        f32 invDeltaX = 1.0f / (xLongAtMid - vMid->XYZ.X);
+
+        f32 topRed = (f32)(vTop->Color & 0x00FF0000);
+        f32 midRed = (f32)(vMid->Color & 0x00FF0000);
+        f32 bottomRed = (f32)(vBottom->Color & 0x00FF0000);
+
+        f32 midTopDeltaRed = (midRed - topRed) * invDyTopMid;
+        f32 bottomTopDeltaRed = (bottomRed - topRed) * invHeightTotal;
+        f32 bottomMidDeltaRed = (bottomRed - midRed) * invDyMidBottom;
+
+        s32 redDeltaColor = (s32)(((bottomTopDeltaRed * dyTopMid + topRed) - midRed) * invDeltaX);
+
+        f32 topGreen = (f32)((vTop->Color & 0x0000FF00) << 8);
+        f32 midGreen = (f32)((vMid->Color & 0x0000FF00) << 8);
+        f32 bottomGreen = (f32)((vBottom->Color & 0x0000FF00) << 8);
+
+        f32 midTopDeltaGreen = (midGreen - topGreen) * invDyTopMid;
+        f32 bottomTopDeltaGreen = (bottomGreen - topGreen) * invHeightTotal;
+        f32 bottomMidDeltaGreen = (bottomGreen - midGreen) * invDyMidBottom;
+
+        s32 greenDeltaColor = (s32)(((bottomTopDeltaGreen * dyTopMid + topGreen) - midGreen) * invDeltaX);
+
+        f32 topBlue = (f32)((vTop->Color & 0x000000FF) << 16);
+        f32 midBlue = (f32)((vMid->Color & 0x000000FF) << 16);
+        f32 bottomBlue = (f32)((vBottom->Color & 0x000000FF) << 16);
+
+        f32 midTopDeltaBlue = (midBlue - topBlue) * invDyTopMid;
+        f32 bottomTopDeltaBlue = (bottomBlue - topBlue) * invHeightTotal;
+        f32 bottomMidDeltaBlue = (bottomBlue - midBlue) * invDyMidBottom;
+
+        s32 blueDeltaColor = (s32)(((bottomTopDeltaBlue * dyTopMid + topBlue) - midBlue) * invDeltaX);
+
+        // -------------------------------------------------------------
+        // STEP 5 and STEP 6
+        // -------------------------------------------------------------
+
+        if (vMid->XYZ.X < xLongAtMid)
+        {
+            s32 currentRed = (s32)(yOffsetFromTop * midTopDeltaRed + topRed);
+            s32 currentGreen = (s32)(yOffsetFromTop * midTopDeltaGreen + topGreen);
+            s32 currentBlue = (s32)(yOffsetFromTop * midTopDeltaBlue + topBlue);
+
+            for (; scanlineY <= scanlineMidY; scanlineY++)
+            {
+                State.Draw.Colors.Delta.Red = redDeltaColor;
+                State.Draw.Colors.Delta.Green = greenDeltaColor;
+                State.Draw.Colors.Delta.Blue = blueDeltaColor;
+
+                State.Draw.Colors.Red = currentRed;
+                State.Draw.Colors.Green = currentGreen;
+                State.Draw.Colors.Blue = currentBlue;
+
+                u16* start = (u16*)(surface + ((xShortUpperMulti + 0xFFFF) >> 16) * sizeof(u16));
+                u16* end = (u16*)(surface + ((xLongMulti - 1) >> 16) * sizeof(u16));
+
+                DrawHorizontalLineVertexColor16Bit(start, end);
+
+                xShortUpperMulti += dxdyShortUpperMulti;
+                xLongMulti += dxdyLongMulti;
+
+                currentRed += (s32)(midTopDeltaRed);
+                currentGreen += (s32)(midTopDeltaGreen);
+                currentBlue += (s32)(midTopDeltaBlue);
+
+                surface += State.Renderer.Settings.Width * sizeof(u16);
+            }
+
+            f32 scanLineStep = (vBottom->XYZ.X - vMid->XYZ.X) * (1.0f / (vBottom->XYZ.Y - vMid->XYZ.Y));
+            f32 scanLineDelta = scanLineStep * 65536.0f;
+
+            scanlineY = ADJUSTPIXELUP(vMid->XYZ.Y);
+            s32 scanlineBottomY = ADJUSTPIXELDOWN(vBottom->XYZ.Y);
+
+            if (vBottom->XYZ.Y - (f32)scanlineBottomY == 0.0f) { scanlineBottomY--; }
+            if (scanlineY < State.ViewPort.Y0) { scanlineY = State.ViewPort.Y0; }
+            if (State.ViewPort.Y1 < scanlineBottomY) { scanlineBottomY = State.ViewPort.Y1; }
+
+            f32 dyFromMid = (f32)scanlineY - vMid->XYZ.Y;
+
+            scanlineMidY = (s32)((dyFromMid * scanLineStep + vMid->XYZ.X) * 65536.0f);
+
+            currentRed = (s32)(dyFromMid * bottomMidDeltaRed + midRed);
+            currentGreen = (s32)(dyFromMid * bottomMidDeltaGreen + midGreen);
+            currentBlue = (s32)(dyFromMid * bottomMidDeltaBlue + midBlue);
+
+            for (; scanlineY <= scanlineBottomY; scanlineY++)
+            {
+                State.Draw.Colors.Red = currentRed;
+                State.Draw.Colors.Green = currentGreen;
+                State.Draw.Colors.Blue = currentBlue;
+
+                State.Draw.Colors.Delta.Red = redDeltaColor;
+                State.Draw.Colors.Delta.Green = greenDeltaColor;
+                State.Draw.Colors.Delta.Blue = blueDeltaColor;
+
+                u16* start = (u16*)(surface + ((scanlineMidY + 0xFFFF) >> 16) * sizeof(u16));
+                u16* end = (u16*)(surface + ((xLongMulti - 1) >> 16) * sizeof(u16));
+
+                DrawHorizontalLineVertexColor16Bit(start, end);
+
+                scanlineMidY += (s32)scanLineDelta;
+                xLongMulti += dxdyLongMulti;
+
+                currentRed += (s32)(bottomMidDeltaRed);
+                currentGreen += (s32)(bottomMidDeltaGreen);
+                currentBlue += (s32)(bottomMidDeltaBlue);
+
+                surface += State.Renderer.Settings.Width * sizeof(u16);
+            }
+        }
+        else
+        {
+            s32 currentRed = (s32)(yOffsetFromTop * bottomTopDeltaRed + topRed);
+            s32 currentGreen = (s32)(yOffsetFromTop * bottomTopDeltaGreen + topGreen);
+            s32 currentBlue = (s32)(yOffsetFromTop * bottomTopDeltaBlue + topBlue);
+
+            for (; scanlineY <= scanlineMidY; scanlineY++)
+            {
+                State.Draw.Colors.Delta.Red = redDeltaColor;
+                State.Draw.Colors.Delta.Green = greenDeltaColor;
+                State.Draw.Colors.Delta.Blue = blueDeltaColor;
+
+                State.Draw.Colors.Red = currentRed;
+                State.Draw.Colors.Green = currentGreen;
+                State.Draw.Colors.Blue = currentBlue;
+
+                u16* start = (u16*)(surface + ((xLongMulti + 0xFFFF) >> 16) * sizeof(u16));
+                u16* end = (u16*)(surface + ((xShortUpperMulti - 1) >> 16) * sizeof(u16));
+
+                DrawHorizontalLineVertexColor16Bit(start, end);
+
+                xShortUpperMulti += dxdyShortUpperMulti;
+                xLongMulti += dxdyLongMulti;
+
+                currentRed += (s32)(bottomTopDeltaRed);
+                currentGreen += (s32)(bottomTopDeltaGreen);
+                currentBlue += (s32)(bottomTopDeltaBlue);
+
+                surface = surface + State.Renderer.Settings.Width * 2;
+            }
+
+            f32 scanLineStep = (vBottom->XYZ.X - vMid->XYZ.X) * (1.0f / (vBottom->XYZ.Y - vMid->XYZ.Y));
+            f32 scanLineDelta = scanLineStep * 65536.0f;
+
+            scanlineY = ADJUSTPIXELUP(vMid->XYZ.Y);
+            s32 scanlineBottomY = ADJUSTPIXELDOWN(vBottom->XYZ.Y);
+
+            if (vBottom->XYZ.Y - (f32)scanlineBottomY == 0.0f) { scanlineBottomY--; }
+            if (scanlineY < State.ViewPort.Y0) { scanlineY = State.ViewPort.Y0; }
+            if (State.ViewPort.Y1 < scanlineBottomY) { scanlineBottomY = State.ViewPort.Y1; }
+
+            scanlineMidY = (s32)((((f32)scanlineY - vMid->XYZ.Y) * scanLineStep + vMid->XYZ.X) * 65536.0f);
+
+            for (; scanlineY <= scanlineBottomY; scanlineY++)
+            {
+                State.Draw.Colors.Delta.Red = redDeltaColor;
+                State.Draw.Colors.Delta.Green = greenDeltaColor;
+                State.Draw.Colors.Delta.Blue = blueDeltaColor;
+
+                State.Draw.Colors.Red = currentRed;
+                State.Draw.Colors.Green = currentGreen;
+                State.Draw.Colors.Blue = currentBlue;
+
+                u16* start = (u16*)(surface + ((xLongMulti + 0xFFFF) >> 16) * sizeof(u16));
+                u16* end = (u16*)(surface + ((scanlineMidY - 1) >> 16) * sizeof(u16));
+
+                DrawHorizontalLineVertexColor16Bit(start, end);
+
+                scanlineMidY += (s32)(scanLineDelta);
+                xLongMulti += dxdyLongMulti;
+
+                currentRed += (s32)(bottomTopDeltaRed);
+                currentGreen += (s32)(bottomTopDeltaGreen);
+                currentBlue += (s32)(bottomTopDeltaBlue);
+
+                surface += State.Renderer.Settings.Width * sizeof(u16);
+            }
+        }
+    }
+
     // 0x600335a0
     void CalculateQuadColor(u32 color, u32 fallback)
     {
