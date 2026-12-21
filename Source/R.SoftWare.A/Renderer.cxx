@@ -812,16 +812,16 @@ namespace RendererModule
                 ? DrawTriangleVertexColor16Bit : DrawTriangleVertexColor15Bit;
 
             State.Renderer.Lambdas.Lambdas[0][1].Lambdas[7] = DrawTriangleTextureVertexColorGradient1;
-            State.Renderer.Lambdas.Lambdas[0][2].Lambdas[7] = DrawTriangleNone; //6001b120;
-            State.Renderer.Lambdas.Lambdas[0][4].Lambdas[7] = DrawTriangleNone; //60006a80;
+            State.Renderer.Lambdas.Lambdas[0][2].Lambdas[7] = DrawTriangleTextureVertexColorGradient3;
+            State.Renderer.Lambdas.Lambdas[0][4].Lambdas[7] = DrawTriangleTextureBlendColorMask7Version1;
 
             State.Renderer.Lambdas.Lambdas[1][0].Lambdas[7] =
                 State.DX.Surfaces.Bits == GRAPHICS_BITS_PER_PIXEL_16
                 ? DrawTriangleVertexColor16Bit : DrawTriangleVertexColor15Bit;
 
             State.Renderer.Lambdas.Lambdas[1][1].Lambdas[7] = DrawTriangleTextureVertexColorGradient2;
-            State.Renderer.Lambdas.Lambdas[1][2].Lambdas[7] = DrawTriangleNone; //6001bdb0;
-            State.Renderer.Lambdas.Lambdas[1][4].Lambdas[7] = DrawTriangleNone; //60007780;
+            State.Renderer.Lambdas.Lambdas[1][2].Lambdas[7] = DrawTriangleTextureVertexColorGradient4;
+            State.Renderer.Lambdas.Lambdas[1][4].Lambdas[7] = DrawTriangleTextureBlendColorMask7Version2;
         }
     }
 

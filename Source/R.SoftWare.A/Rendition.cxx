@@ -71,6 +71,30 @@ namespace RendererModule
         }
     }
 
+    // 0x60001b53
+    void DrawHorizontalLineTextureVertexColorGradient2(u16* surface, u32 color, u32 count, u32 u, u32 v)
+    {
+        u += State.Textures.U;
+        v += State.Textures.V;
+
+        for (u32 x = 0; x <= count; x++)
+        {
+            u32 m1 = State.Textures.Selected.ModifierU & u;
+            u32 m2 = State.Textures.Selected.ModifierV & v;
+
+            u32 t = *(u8*)((addr)State.Textures.Selected.Pixels + ((m1 + m2) >> 15));
+            u32 p = (color >> 12) & 0x0F00;
+            u32 pixel = *(u32*)((addr)State.Textures.Selected.Pixels - 0x4000 + (t + p) * sizeof(u32));
+
+            if (pixel != 0x0000) { surface[x] = (u16)pixel; }
+
+            u += State.Textures.U;
+            v += State.Textures.V;
+
+            color += VertexColorIncrement;
+        }
+    }
+
     // 0x60001f1f
     void DrawHorizontalLineTextureVertexColorGradient1(u16* surface, u32 color, u32 count, u32 u, u32 v)
     {
@@ -92,6 +116,637 @@ namespace RendererModule
             v += State.Textures.V;
 
             color += VertexColorIncrement;
+        }
+    }
+
+    // 0x60006990
+    void DrawHorizontalLineTextureBlendColorMask7(u16* start, const u16* end, u32 u, u32 v, u32 y0, u32 du, u32 dv, u32 y1)
+    {
+        for (; start <= end; start++, y0 += y1)
+        {
+            u32 m1 = State.Textures.Selected.ModifierU & u;
+            u32 m2 = State.Textures.Selected.ModifierV & v;
+
+            u += du;
+            v += dv;
+
+            u16 tex = State.Textures.Selected.Pixels[(m1 + m2) >> 15];
+
+            u32 indx = y0 >> 20;
+
+            if (indx == 15)
+            {
+                *start = tex;
+            }
+            else if (indx == 0)
+            {
+                *start = 0;
+            }
+            else
+            {
+                *start = ((tex >> 1) & State.Renderer.Colors.Unknown1[indx])
+                    + ((tex >> 2) & State.Renderer.Colors.Unknown3[indx])
+                    + ((tex >> 3) & State.Renderer.Colors.Unknown2[indx])
+                    + ((tex >> 4) & State.Renderer.Colors.Unknown4[indx]);
+            }
+        }
+    }
+
+    // 0x60006a80
+    void DrawTriangleTextureBlendColorMask7Version1(RTLVX* a, RTLVX* b, RTLVX* c)
+    {
+        // Local vertex pointers for sorting (Top, Mid, Bottom)
+        RTLVX* vTop = a;
+        RTLVX* vMid = b;
+        RTLVX* vBottom = c;
+
+        // -------------------------------------------------------------
+        // STEP 1: Sort Vertices Vertically by Y-Coordinate (Ascending)
+        // -------------------------------------------------------------
+
+        if (vMid->XYZ.Y < vTop->XYZ.Y)
+        {
+            State.Vertexes.Start = vTop;
+            RTLVX* temp = vTop; vTop = vMid; vMid = temp;
+        }
+
+        if (vBottom->XYZ.Y < vTop->XYZ.Y)
+        {
+            State.Vertexes.Start = vTop;
+            RTLVX* temp = vTop; vTop = vBottom; vBottom = temp;
+        }
+
+        if (vBottom->XYZ.Y < vMid->XYZ.Y)
+        {
+            State.Vertexes.Start = vMid;
+            RTLVX* temp = vMid; vMid = vBottom; vBottom = temp;
+        }
+
+        // -------------------------------------------------------------
+        // STEP 2: Compute Edge Slopes and Total Heights
+        // -------------------------------------------------------------
+
+        f32 totalHeight = vBottom->XYZ.Y - vTop->XYZ.Y;
+        f32 invHeightTotal = 1.0f / totalHeight;
+
+        f32 dyTopMid = vMid->XYZ.Y - vTop->XYZ.Y;
+        f32 invDyTopMid = 1.0f / dyTopMid;
+
+        f32 dxdyLong = (vBottom->XYZ.X - vTop->XYZ.X) * invHeightTotal;
+        f32 dxdyShortUpper = (vMid->XYZ.X - vTop->XYZ.X) * invDyTopMid;
+        f32 xLongAtMid = dxdyLong * dyTopMid + vTop->XYZ.X;
+
+        // -------------------------------------------------------------
+        // STEP 3: Y-Viewport Clipping & Scanline Range Setup
+        // -------------------------------------------------------------
+
+        s32 scanlineY = ADJUSTPIXELUP(vTop->XYZ.Y);
+        s32 scanlineMidY = ADJUSTPIXELDOWN(vMid->XYZ.Y);
+
+        if (vMid->XYZ.Y - (f32)scanlineMidY == 0.0f) { scanlineMidY--; }
+
+        if (scanlineY < State.ViewPort.Y0) { scanlineY = State.ViewPort.Y0; }
+        if (State.ViewPort.Y1 < scanlineMidY) { scanlineMidY = State.ViewPort.Y1; }
+
+        f32 yOffsetFromTop = (f32)scanlineY - vTop->XYZ.Y;
+        addr surface = (addr)State.Renderer.Surface.Surface + RendererSurfaceStride * scanlineY;
+
+        // -------------------------------------------------------------
+        // STEP 4: Texture UV Gradients Setup
+        // -------------------------------------------------------------
+
+        f32 du_dy = (vBottom->UV.X - vTop->UV.X) * invHeightTotal;
+        f32 dv_dy = (vBottom->UV.Y - vTop->UV.Y) * invHeightTotal;
+
+        f32 uAtMid = du_dy * dyTopMid + vTop->UV.X;
+        f32 vAtMid = dv_dy * dyTopMid + vTop->UV.Y;
+
+        f32 invDeltaX = 1.0f / (xLongAtMid - vMid->XYZ.X);
+        f32 xShortUpper = yOffsetFromTop * dxdyShortUpper + vTop->XYZ.X;
+        f32 xLong = yOffsetFromTop * dxdyLong + vTop->XYZ.X;
+
+        const f32 texWidth = State.Textures.Selected.WidthAsFloat;
+        const f32 texWidthSq = State.Textures.Selected.WidthSquaredAsFloat;
+
+        // Precompute texture gradient constants for span drawer
+        f32 tex_u = (uAtMid - vMid->UV.X) * invDeltaX * texWidth;
+        f32 tex_v = (vAtMid - vMid->UV.Y) * invDeltaX * texWidthSq;
+
+        CALCULATE_WITH_206_158_430_208(State.Textures.U, tex_u);
+        CALCULATE_WITH_206_158_430_208(State.Textures.V, tex_v);
+
+        f32 local_1c = (f32)(vTop->Color & 0xFF);
+        f32 fVar15 = (f32)(vMid->Color & 0xFF);
+        f32 fVar13 = (f32)(vBottom->Color & 0xFF);
+        f32 fVar2 = (fVar13 - local_1c) * invHeightTotal;
+        f32 fVar16 = (fVar15 - local_1c) * invDyTopMid;
+
+        CALCULATE_WITH_103_079_215_104(VertexColorIncrement, ((fVar2 * dyTopMid + local_1c) - fVar15) * invDeltaX);
+
+        // -------------------------------------------------------------
+        // STEP 5: PHASE 1 - Upper Half Rasterization (Top to Middle)
+        // -------------------------------------------------------------
+
+        if (xLongAtMid <= vMid->XYZ.X)
+        {
+            f32 scaledDuDy = du_dy * texWidth;
+            f32 scaledDvDy = dv_dy * texWidthSq;
+            f32 currentU = yOffsetFromTop * scaledDuDy + vTop->UV.X * texWidth;
+            f32 currentV = yOffsetFromTop * scaledDvDy + vTop->UV.Y * texWidthSq;
+
+            local_1c += yOffsetFromTop * fVar2;
+
+            for (; scanlineY <= scanlineMidY; scanlineY++)
+            {
+                CALCULATE_WITH_103_079_215_104_UP(s32 spanStartX, xLong);
+                CALCULATE_WITH_103_079_215_104_DOWN(s32 spanEndX, xShortUpper);
+
+                // X Viewport Clipping
+                if (spanStartX < State.ViewPort.X0) { spanStartX = State.ViewPort.X0; }
+                if (State.ViewPort.X1 < spanEndX) { spanEndX = State.ViewPort.X1; }
+
+                // Draw horizontal pixel span with properly interpolated UVs
+                const addr ls = surface + spanStartX * sizeof(u16);
+                const addr le = surface + spanEndX * sizeof(u16);
+
+                //CALCULATE_WITH_206_158_430_208(u32 x0, currentU);
+                //CALCULATE_WITH_206_158_430_208(u32 y0, currentV);
+
+                CALCULATE_WITH_206_158_430_208(u32 x0, (((f32)spanStartX - xLong) * tex_u + currentU));
+                CALCULATE_WITH_206_158_430_208(u32 y0, (((f32)spanStartX - xLong) * tex_v + currentV));
+
+                CALCULATE_WITH_103_079_215_104(u32 baseVertexColor, local_1c);
+
+                DrawHorizontalLineTextureBlendColorMask7((u16*)ls, (u16*)le,
+                    x0, y0, baseVertexColor, State.Textures.U, State.Textures.V, VertexColorIncrement);
+
+                // Step edge interpolators and texture coordinates
+                xShortUpper += dxdyShortUpper;
+                xLong += dxdyLong;
+                currentU += scaledDuDy;
+                currentV += scaledDvDy;
+
+                local_1c += fVar2;
+
+                surface += State.Renderer.Settings.Width * sizeof(u16);
+            }
+
+            // -------------------------------------------------------------
+            // STEP 6: PHASE 2 - Lower Half Rasterization (Middle to Bottom)
+            // -------------------------------------------------------------
+
+            f32 dyBottomMid = vBottom->XYZ.Y - vMid->XYZ.Y;
+            f32 dxdyShortLower = (dyBottomMid != 0.0f) ? (vBottom->XYZ.X - vMid->XYZ.X) / dyBottomMid : 0.0f;
+
+            scanlineY = ADJUSTPIXELUP(vMid->XYZ.Y);
+            s32 scanlineBottomY = ADJUSTPIXELDOWN(vBottom->XYZ.Y);
+
+            if (vBottom->XYZ.Y - (f32)scanlineBottomY == 0.0f) { scanlineBottomY--; }
+
+            if (scanlineY < State.ViewPort.Y0) { scanlineY = State.ViewPort.Y0; }
+            if (State.ViewPort.Y1 < scanlineBottomY) { scanlineBottomY = State.ViewPort.Y1; }
+
+            f32 dyFromMid = (f32)scanlineY - vMid->XYZ.Y;
+            f32 xShortLower = dyFromMid * dxdyShortLower + vMid->XYZ.X;
+
+            currentU = dyFromMid * scaledDuDy + uAtMid * texWidth;
+            currentV = dyFromMid * scaledDvDy + vAtMid * texWidthSq;
+
+            for (; scanlineY <= scanlineBottomY; scanlineY++)
+            {
+                CALCULATE_WITH_103_079_215_104_UP(s32 spanStartX, xLong);
+                CALCULATE_WITH_103_079_215_104_DOWN(s32 spanEndX, xShortLower);
+
+                // X Viewport Clipping
+                if (spanStartX < State.ViewPort.X0) { spanStartX = State.ViewPort.X0; }
+                if (State.ViewPort.X1 < spanEndX) { spanEndX = State.ViewPort.X1; }
+
+                // Draw horizontal pixel span with properly interpolated UVs
+                const addr ls = surface + spanStartX * sizeof(u16);
+                const addr le = surface + spanEndX * sizeof(u16);
+
+                //CALCULATE_WITH_206_158_430_208(u32 x0, currentU);
+                //CALCULATE_WITH_206_158_430_208(u32 y0, currentV);
+
+                CALCULATE_WITH_206_158_430_208(u32 x0, (((f32)spanStartX - xLong) * tex_u + currentU));
+                CALCULATE_WITH_206_158_430_208(u32 y0, (((f32)spanStartX - xLong) * tex_v + currentV));
+
+                CALCULATE_WITH_103_079_215_104(u32 baseVertexColor, local_1c);
+
+                DrawHorizontalLineTextureBlendColorMask7((u16*)ls, (u16*)le,
+                    x0, y0, baseVertexColor, State.Textures.U, State.Textures.V, VertexColorIncrement);
+
+                xShortLower += dxdyShortLower;
+                xLong += dxdyLong;
+                currentU += scaledDuDy;
+                currentV += scaledDvDy;
+
+                local_1c += fVar2;
+
+                surface += State.Renderer.Settings.Width * sizeof(u16);
+            }
+        }
+        else
+        {
+            // --- Sub-case B: Short edge on left, Long edge on right (Alternate Orientation) ---
+            f32 du_dx_step = (vMid->UV.X - vTop->UV.X) * invDyTopMid * texWidth;
+            f32 dv_dx_step = (vMid->UV.Y - vTop->UV.Y) * invDyTopMid * texWidthSq;
+
+            f32 currentU = yOffsetFromTop * du_dx_step + vTop->UV.X * texWidth;
+            f32 currentV = yOffsetFromTop * dv_dx_step + vTop->UV.Y * texWidthSq;
+
+            local_1c += yOffsetFromTop * fVar16;
+
+            for (; scanlineY <= scanlineMidY; scanlineY++)
+            {
+                CALCULATE_WITH_103_079_215_104_UP(s32 spanStartX, xShortUpper);
+                CALCULATE_WITH_103_079_215_104_DOWN(s32 spanEndX, xLong);
+
+                // X Viewport Clipping
+                if (spanStartX < State.ViewPort.X0) { spanStartX = State.ViewPort.X0; }
+                if (State.ViewPort.X1 < spanEndX) { spanEndX = State.ViewPort.X1; }
+
+                // Draw horizontal pixel span with properly interpolated UVs
+                const addr ls = surface + spanStartX * sizeof(u16);
+                const addr le = surface + spanEndX * sizeof(u16);
+
+                //CALCULATE_WITH_206_158_430_208(u32 x0, currentU);
+                //CALCULATE_WITH_206_158_430_208(u32 y0, currentV);
+
+                CALCULATE_WITH_206_158_430_208(u32 x0, (((f32)spanStartX - xShortUpper) * tex_u + currentU));
+                CALCULATE_WITH_206_158_430_208(u32 y0, (((f32)spanStartX - xShortUpper) * tex_v + currentV));
+
+                CALCULATE_WITH_103_079_215_104(u32 baseVertexColor, local_1c);
+
+                DrawHorizontalLineTextureBlendColorMask7((u16*)ls, (u16*)le,
+                    x0, y0, baseVertexColor, State.Textures.U, State.Textures.V, VertexColorIncrement);
+
+                xShortUpper += dxdyShortUpper;
+                xLong += dxdyLong;
+                currentU += du_dx_step;
+                currentV += dv_dx_step;
+
+                local_1c += fVar16;
+
+                surface += State.Renderer.Settings.Width * sizeof(u16);
+            }
+
+            // --- PHASE 2 (Sub-case B): Middle to Bottom ---
+            f32 dyBottomMid = vBottom->XYZ.Y - vMid->XYZ.Y;
+            f32 invDyBottomMid = (dyBottomMid != 0.0f) ? (1.0f / dyBottomMid) : 0.0f;
+            f32 dxdyShortLower = (vBottom->XYZ.X - vMid->XYZ.X) * invDyBottomMid;
+
+            f32 du_lower_step = (vBottom->UV.X - vMid->UV.X) * invDyBottomMid * texWidth;
+            f32 dv_lower_step = (vBottom->UV.Y - vMid->UV.Y) * invDyBottomMid * texWidthSq;
+
+            scanlineY = ADJUSTPIXELUP(vMid->XYZ.Y);
+            s32 scanlineBottomY = ADJUSTPIXELDOWN(vBottom->XYZ.Y);
+
+            if (vBottom->XYZ.Y - (f32)scanlineBottomY == 0.0f) { scanlineBottomY--; }
+            if (scanlineY < State.ViewPort.Y0) { scanlineY = State.ViewPort.Y0; }
+            if (State.ViewPort.Y1 < scanlineBottomY) { scanlineBottomY = State.ViewPort.Y1; }
+
+            f32 dyFromMid = (f32)scanlineY - vMid->XYZ.Y;
+            f32 xShortLower = dyFromMid * dxdyShortLower + vMid->XYZ.X;
+
+            currentU = dyFromMid * du_lower_step + vMid->UV.X * texWidth;
+            currentV = dyFromMid * dv_lower_step + vMid->UV.Y * texWidthSq;
+
+            f32 fVar1 = (fVar13 - fVar15) * invDyBottomMid;
+            local_1c = dyFromMid * fVar1 + fVar15;
+
+            for (; scanlineY <= scanlineBottomY; scanlineY++)
+            {
+                CALCULATE_WITH_103_079_215_104_UP(s32 spanStartX, xShortLower);
+                CALCULATE_WITH_103_079_215_104_DOWN(s32 spanEndX, xLong);
+
+                // X Viewport Clipping
+                if (spanStartX < State.ViewPort.X0) { spanStartX = State.ViewPort.X0; }
+                if (State.ViewPort.X1 < spanEndX) { spanEndX = State.ViewPort.X1; }
+
+                // Draw horizontal pixel span with properly interpolated UVs
+                const addr ls = surface + spanStartX * sizeof(u16);
+                const addr le = surface + spanEndX * sizeof(u16);
+
+                //CALCULATE_WITH_206_158_430_208(u32 x0, currentU);
+                //CALCULATE_WITH_206_158_430_208(u32 y0, currentV);
+
+                CALCULATE_WITH_206_158_430_208(u32 x0, (((f32)spanStartX - xShortLower) * tex_u + currentU));
+                CALCULATE_WITH_206_158_430_208(u32 y0, (((f32)spanStartX - xShortLower) * tex_v + currentV));
+
+                CALCULATE_WITH_103_079_215_104(u32 baseVertexColor, local_1c);
+
+                DrawHorizontalLineTextureBlendColorMask7((u16*)ls, (u16*)le,
+                    x0, y0, baseVertexColor, State.Textures.U, State.Textures.V, VertexColorIncrement);
+
+                xShortLower += dxdyShortLower;
+                xLong += dxdyLong;
+                currentU += du_lower_step;
+                currentV += dv_lower_step;
+
+                local_1c += fVar1;
+
+                surface += State.Renderer.Settings.Width * sizeof(u16);
+            }
+        }
+    }
+
+    // 0x60007780
+    void DrawTriangleTextureBlendColorMask7Version2(RTLVX* a, RTLVX* b, RTLVX* c)
+    {
+        // Local vertex pointers for sorting (Top, Mid, Bottom)
+        RTLVX* vTop = a;
+        RTLVX* vMid = b;
+        RTLVX* vBottom = c;
+
+        // -------------------------------------------------------------
+        // STEP 1: Sort Vertices Vertically by Y-Coordinate (Ascending)
+        // -------------------------------------------------------------
+
+        if (vMid->XYZ.Y < vTop->XYZ.Y)
+        {
+            State.Vertexes.Start = vTop;
+            RTLVX* temp = vTop; vTop = vMid; vMid = temp;
+        }
+
+        if (vBottom->XYZ.Y < vTop->XYZ.Y)
+        {
+            State.Vertexes.Start = vTop;
+            RTLVX* temp = vTop; vTop = vBottom; vBottom = temp;
+        }
+
+        if (vBottom->XYZ.Y < vMid->XYZ.Y)
+        {
+            State.Vertexes.Start = vMid;
+            RTLVX* temp = vMid; vMid = vBottom; vBottom = temp;
+        }
+
+        // -------------------------------------------------------------
+        // STEP 2: Compute Edge Slopes and Total Heights
+        // -------------------------------------------------------------
+
+        f32 totalHeight = vBottom->XYZ.Y - vTop->XYZ.Y;
+        f32 invHeightTotal = 1.0f / totalHeight;
+
+        f32 dyTopMid = vMid->XYZ.Y - vTop->XYZ.Y;
+        f32 invDyTopMid = 1.0f / dyTopMid;
+
+        f32 dxdyLong = (vBottom->XYZ.X - vTop->XYZ.X) * invHeightTotal;
+        f32 dxdyShortUpper = (vMid->XYZ.X - vTop->XYZ.X) * invDyTopMid;
+        f32 xLongAtMid = dxdyLong * dyTopMid + vTop->XYZ.X;
+
+        // -------------------------------------------------------------
+        // STEP 3: Y-Viewport Clipping & Scanline Range Setup
+        // -------------------------------------------------------------
+
+        s32 scanlineY = ADJUSTPIXELUP(vTop->XYZ.Y);
+        s32 scanlineMidY = ADJUSTPIXELDOWN(vMid->XYZ.Y);
+
+        if (vMid->XYZ.Y - (f32)scanlineMidY == 0.0f) { scanlineMidY--; }
+
+        if (scanlineY < State.ViewPort.Y0) { scanlineY = State.ViewPort.Y0; }
+        if (State.ViewPort.Y1 < scanlineMidY) { scanlineMidY = State.ViewPort.Y1; }
+
+        f32 yOffsetFromTop = (f32)scanlineY - vTop->XYZ.Y;
+        addr surface = (addr)State.Renderer.Surface.Surface + RendererSurfaceStride * scanlineY;
+
+        // -------------------------------------------------------------
+        // STEP 4: Texture UV Gradients Setup
+        // -------------------------------------------------------------
+
+        f32 du_dy = (vBottom->UV.X - vTop->UV.X) * invHeightTotal;
+        f32 dv_dy = (vBottom->UV.Y - vTop->UV.Y) * invHeightTotal;
+
+        f32 uAtMid = du_dy * dyTopMid + vTop->UV.X;
+        f32 vAtMid = dv_dy * dyTopMid + vTop->UV.Y;
+
+        f32 invDeltaX = 1.0f / (xLongAtMid - vMid->XYZ.X);
+        f32 xShortUpper = yOffsetFromTop * dxdyShortUpper + vTop->XYZ.X;
+        f32 xLong = yOffsetFromTop * dxdyLong + vTop->XYZ.X;
+
+        const f32 texWidth = State.Textures.Selected.WidthAsFloat;
+        const f32 texWidthSq = State.Textures.Selected.WidthSquaredAsFloat;
+
+        // Precompute texture gradient constants for span drawer
+        f32 tex_u = (uAtMid - vMid->UV.X) * invDeltaX * texWidth;
+        f32 tex_v = (vAtMid - vMid->UV.Y) * invDeltaX * texWidthSq;
+
+        CALCULATE_WITH_206_158_430_208(State.Textures.U, tex_u);
+        CALCULATE_WITH_206_158_430_208(State.Textures.V, tex_v);
+
+        f32 local_1c = (f32)(vTop->Color & 0xFF);
+        f32 fVar15 = (f32)(vMid->Color & 0xFF);
+        f32 fVar13 = (f32)(vBottom->Color & 0xFF);
+        f32 fVar2 = (fVar13 - local_1c) * invHeightTotal;
+        f32 fVar16 = (fVar15 - local_1c) * invDyTopMid;
+
+        CALCULATE_WITH_103_079_215_104(VertexColorIncrement, ((fVar2 * dyTopMid + local_1c) - fVar15) * invDeltaX);
+
+        // -------------------------------------------------------------
+        // STEP 5: PHASE 1 - Upper Half Rasterization (Top to Middle)
+        // -------------------------------------------------------------
+
+        if (xLongAtMid <= vMid->XYZ.X)
+        {
+            f32 scaledDuDy = du_dy * texWidth;
+            f32 scaledDvDy = dv_dy * texWidthSq;
+            f32 currentU = yOffsetFromTop * scaledDuDy + vTop->UV.X * texWidth;
+            f32 currentV = yOffsetFromTop * scaledDvDy + vTop->UV.Y * texWidthSq;
+
+            local_1c += yOffsetFromTop * fVar2;
+
+            for (; scanlineY <= scanlineMidY; scanlineY++)
+            {
+                CALCULATE_WITH_103_079_215_104_UP(s32 spanStartX, xLong);
+                CALCULATE_WITH_103_079_215_104_DOWN(s32 spanEndX, xShortUpper);
+
+                // X Viewport Clipping
+                if (spanStartX < State.ViewPort.X0) { spanStartX = State.ViewPort.X0; }
+                if (State.ViewPort.X1 < spanEndX) { spanEndX = State.ViewPort.X1; }
+
+                // Draw horizontal pixel span with properly interpolated UVs
+                const addr ls = surface + spanStartX * sizeof(u16);
+                const addr le = surface + spanEndX * sizeof(u16);
+
+                //CALCULATE_WITH_206_158_430_208(u32 x0, currentU);
+                //CALCULATE_WITH_206_158_430_208(u32 y0, currentV);
+
+                CALCULATE_WITH_206_158_430_208(u32 x0, (((f32)spanStartX - xLong) * tex_u + currentU));
+                CALCULATE_WITH_206_158_430_208(u32 y0, (((f32)spanStartX - xLong) * tex_v + currentV));
+
+                CALCULATE_WITH_103_079_215_104(u32 baseVertexColor, local_1c);
+
+                DrawHorizontalLineTextureBlendColorMask7((u16*)ls, (u16*)le,
+                    x0, y0, baseVertexColor, State.Textures.U, State.Textures.V, VertexColorIncrement);
+
+                // Step edge interpolators and texture coordinates
+                xShortUpper += dxdyShortUpper;
+                xLong += dxdyLong;
+                currentU += scaledDuDy;
+                currentV += scaledDvDy;
+
+                local_1c += fVar2;
+
+                surface += State.Renderer.Settings.Width * sizeof(u16);
+            }
+
+            // -------------------------------------------------------------
+            // STEP 6: PHASE 2 - Lower Half Rasterization (Middle to Bottom)
+            // -------------------------------------------------------------
+
+            f32 dyBottomMid = vBottom->XYZ.Y - vMid->XYZ.Y;
+            f32 dxdyShortLower = (dyBottomMid != 0.0f) ? (vBottom->XYZ.X - vMid->XYZ.X) / dyBottomMid : 0.0f;
+
+            scanlineY = ADJUSTPIXELUP(vMid->XYZ.Y);
+            s32 scanlineBottomY = ADJUSTPIXELDOWN(vBottom->XYZ.Y);
+
+            if (vBottom->XYZ.Y - (f32)scanlineBottomY == 0.0f) { scanlineBottomY--; }
+
+            if (scanlineY < State.ViewPort.Y0) { scanlineY = State.ViewPort.Y0; }
+            if (State.ViewPort.Y1 < scanlineBottomY) { scanlineBottomY = State.ViewPort.Y1; }
+
+            f32 dyFromMid = (f32)scanlineY - vMid->XYZ.Y;
+            f32 xShortLower = dyFromMid * dxdyShortLower + vMid->XYZ.X;
+
+            currentU = dyFromMid * scaledDuDy + uAtMid * texWidth;
+            currentV = dyFromMid * scaledDvDy + vAtMid * texWidthSq;
+
+            for (; scanlineY <= scanlineBottomY; scanlineY++)
+            {
+                CALCULATE_WITH_103_079_215_104_UP(s32 spanStartX, xLong);
+                CALCULATE_WITH_103_079_215_104_DOWN(s32 spanEndX, xShortLower);
+
+                // X Viewport Clipping
+                if (spanStartX < State.ViewPort.X0) { spanStartX = State.ViewPort.X0; }
+                if (State.ViewPort.X1 < spanEndX) { spanEndX = State.ViewPort.X1; }
+
+                // Draw horizontal pixel span with properly interpolated UVs
+                const addr ls = surface + spanStartX * sizeof(u16);
+                const addr le = surface + spanEndX * sizeof(u16);
+
+                //CALCULATE_WITH_206_158_430_208(u32 x0, currentU);
+                //CALCULATE_WITH_206_158_430_208(u32 y0, currentV);
+
+                CALCULATE_WITH_206_158_430_208(u32 x0, (((f32)spanStartX - xLong) * tex_u + currentU));
+                CALCULATE_WITH_206_158_430_208(u32 y0, (((f32)spanStartX - xLong) * tex_v + currentV));
+
+                CALCULATE_WITH_103_079_215_104(u32 baseVertexColor, local_1c);
+
+                DrawHorizontalLineTextureBlendColorMask7((u16*)ls, (u16*)le,
+                    x0, y0, baseVertexColor, State.Textures.U, State.Textures.V, VertexColorIncrement);
+
+                xShortLower += dxdyShortLower;
+                xLong += dxdyLong;
+                currentU += scaledDuDy;
+                currentV += scaledDvDy;
+
+                local_1c += fVar2;
+
+                surface += State.Renderer.Settings.Width * sizeof(u16);
+            }
+        }
+        else
+        {
+            // --- Sub-case B: Short edge on left, Long edge on right (Alternate Orientation) ---
+            f32 du_dx_step = (vMid->UV.X - vTop->UV.X) * invDyTopMid * texWidth;
+            f32 dv_dx_step = (vMid->UV.Y - vTop->UV.Y) * invDyTopMid * texWidthSq;
+
+            f32 currentU = yOffsetFromTop * du_dx_step + vTop->UV.X * texWidth;
+            f32 currentV = yOffsetFromTop * dv_dx_step + vTop->UV.Y * texWidthSq;
+
+            local_1c += yOffsetFromTop * fVar16;
+
+            for (; scanlineY <= scanlineMidY; scanlineY++)
+            {
+                CALCULATE_WITH_103_079_215_104_UP(s32 spanStartX, xShortUpper);
+                CALCULATE_WITH_103_079_215_104_DOWN(s32 spanEndX, xLong);
+
+                // X Viewport Clipping
+                if (spanStartX < State.ViewPort.X0) { spanStartX = State.ViewPort.X0; }
+                if (State.ViewPort.X1 < spanEndX) { spanEndX = State.ViewPort.X1; }
+
+                // Draw horizontal pixel span with properly interpolated UVs
+                const addr ls = surface + spanStartX * sizeof(u16);
+                const addr le = surface + spanEndX * sizeof(u16);
+
+                //CALCULATE_WITH_206_158_430_208(u32 x0, currentU);
+                //CALCULATE_WITH_206_158_430_208(u32 y0, currentV);
+
+                CALCULATE_WITH_206_158_430_208(u32 x0, (((f32)spanStartX - xShortUpper) * tex_u + currentU));
+                CALCULATE_WITH_206_158_430_208(u32 y0, (((f32)spanStartX - xShortUpper) * tex_v + currentV));
+
+                CALCULATE_WITH_103_079_215_104(u32 baseVertexColor, local_1c);
+
+                DrawHorizontalLineTextureBlendColorMask7((u16*)ls, (u16*)le,
+                    x0, y0, baseVertexColor, State.Textures.U, State.Textures.V, VertexColorIncrement);
+
+                xShortUpper += dxdyShortUpper;
+                xLong += dxdyLong;
+                currentU += du_dx_step;
+                currentV += dv_dx_step;
+
+                local_1c += fVar16;
+
+                surface += State.Renderer.Settings.Width * sizeof(u16);
+            }
+
+            // --- PHASE 2 (Sub-case B): Middle to Bottom ---
+            f32 dyBottomMid = vBottom->XYZ.Y - vMid->XYZ.Y;
+            f32 invDyBottomMid = (dyBottomMid != 0.0f) ? (1.0f / dyBottomMid) : 0.0f;
+            f32 dxdyShortLower = (vBottom->XYZ.X - vMid->XYZ.X) * invDyBottomMid;
+
+            f32 du_lower_step = (vBottom->UV.X - vMid->UV.X) * invDyBottomMid * texWidth;
+            f32 dv_lower_step = (vBottom->UV.Y - vMid->UV.Y) * invDyBottomMid * texWidthSq;
+
+            scanlineY = ADJUSTPIXELUP(vMid->XYZ.Y);
+            s32 scanlineBottomY = ADJUSTPIXELDOWN(vBottom->XYZ.Y);
+
+            if (vBottom->XYZ.Y - (f32)scanlineBottomY == 0.0f) { scanlineBottomY--; }
+            if (scanlineY < State.ViewPort.Y0) { scanlineY = State.ViewPort.Y0; }
+            if (State.ViewPort.Y1 < scanlineBottomY) { scanlineBottomY = State.ViewPort.Y1; }
+
+            f32 dyFromMid = (f32)scanlineY - vMid->XYZ.Y;
+            f32 xShortLower = dyFromMid * dxdyShortLower + vMid->XYZ.X;
+
+            currentU = dyFromMid * du_lower_step + vMid->UV.X * texWidth;
+            currentV = dyFromMid * dv_lower_step + vMid->UV.Y * texWidthSq;
+
+            f32 fVar1 = (fVar13 - fVar15) * invDyBottomMid;
+            local_1c = dyFromMid * fVar1 + fVar15;
+
+            for (; scanlineY <= scanlineBottomY; scanlineY++)
+            {
+                CALCULATE_WITH_103_079_215_104_UP(s32 spanStartX, xShortLower);
+                CALCULATE_WITH_103_079_215_104_DOWN(s32 spanEndX, xLong);
+
+                // X Viewport Clipping
+                if (spanStartX < State.ViewPort.X0) { spanStartX = State.ViewPort.X0; }
+                if (State.ViewPort.X1 < spanEndX) { spanEndX = State.ViewPort.X1; }
+
+                // Draw horizontal pixel span with properly interpolated UVs
+                const addr ls = surface + spanStartX * sizeof(u16);
+                const addr le = surface + spanEndX * sizeof(u16);
+
+                //CALCULATE_WITH_206_158_430_208(u32 x0, currentU);
+                //CALCULATE_WITH_206_158_430_208(u32 y0, currentV);
+
+                CALCULATE_WITH_206_158_430_208(u32 x0, (((f32)spanStartX - xShortLower) * tex_u + currentU));
+                CALCULATE_WITH_206_158_430_208(u32 y0, (((f32)spanStartX - xShortLower) * tex_v + currentV));
+
+                CALCULATE_WITH_103_079_215_104(u32 baseVertexColor, local_1c);
+
+                DrawHorizontalLineTextureBlendColorMask7((u16*)ls, (u16*)le,
+                    x0, y0, baseVertexColor, State.Textures.U, State.Textures.V, VertexColorIncrement);
+
+                xShortLower += dxdyShortLower;
+                xLong += dxdyLong;
+                currentU += du_lower_step;
+                currentV += dv_lower_step;
+
+                local_1c += fVar1;
+
+                surface += State.Renderer.Settings.Width * sizeof(u16);
+            }
         }
     }
 
@@ -5018,6 +5673,572 @@ namespace RendererModule
                 currentU += du_lower_step;
                 currentV += dv_lower_step;
 
+                surface += State.Renderer.Settings.Width * sizeof(u16);
+            }
+        }
+    }
+
+    // 0x6001b120
+    void DrawTriangleTextureVertexColorGradient3(RTLVX* a, RTLVX* b, RTLVX* c)
+    {
+        // Local vertex pointers for sorting (Top, Mid, Bottom)
+        RTLVX* vTop = a;
+        RTLVX* vMid = b;
+        RTLVX* vBottom = c;
+
+        // -------------------------------------------------------------
+        // STEP 1: Sort Vertices Vertically by Y-Coordinate (Ascending)
+        // -------------------------------------------------------------
+        if (vMid->XYZ.Y < vTop->XYZ.Y)
+        {
+            State.Vertexes.Start = vTop;
+            RTLVX* temp = vTop; vTop = vMid; vMid = temp;
+        }
+
+        if (vBottom->XYZ.Y < vTop->XYZ.Y)
+        {
+            State.Vertexes.Start = vTop;
+            RTLVX* temp = vTop; vTop = vBottom; vBottom = temp;
+        }
+
+        if (vBottom->XYZ.Y < vMid->XYZ.Y)
+        {
+            State.Vertexes.Start = vMid;
+            RTLVX* temp = vMid; vMid = vBottom; vBottom = temp;
+        }
+
+        // -------------------------------------------------------------
+        // STEP 2: Compute Edge Slopes and Total Heights
+        // -------------------------------------------------------------
+
+        f32 totalHeight = vBottom->XYZ.Y - vTop->XYZ.Y;
+        f32 invHeightTotal = 1.0f / totalHeight;
+
+        f32 dyTopMid = vMid->XYZ.Y - vTop->XYZ.Y;
+        f32 invDyTopMid = 1.0f / dyTopMid;
+
+        f32 dxdyLong = (vBottom->XYZ.X - vTop->XYZ.X) * invHeightTotal;
+        f32 dxdyShortUpper = (vMid->XYZ.X - vTop->XYZ.X) * invDyTopMid;
+        f32 xLongAtMid = dxdyLong * dyTopMid + vTop->XYZ.X;
+
+        // -------------------------------------------------------------
+        // STEP 3: Y-Viewport Clipping & Scanline Range Setup
+        // -------------------------------------------------------------
+
+        s32 scanlineY = ADJUSTPIXELUP(vTop->XYZ.Y);
+        s32 scanlineMidY = ADJUSTPIXELDOWN(vMid->XYZ.Y);
+
+        if (vMid->XYZ.Y - (f32)scanlineMidY == 0.0f) { scanlineMidY--; }
+
+        if (scanlineY < State.ViewPort.Y0) { scanlineY = State.ViewPort.Y0; }
+        if (State.ViewPort.Y1 < scanlineMidY) { scanlineMidY = State.ViewPort.Y1; }
+
+        f32 yOffsetFromTop = (f32)scanlineY - vTop->XYZ.Y;
+        addr surface = (addr)State.Renderer.Surface.Surface + RendererSurfaceStride * scanlineY;
+
+        // -------------------------------------------------------------
+        // STEP 4: Texture UV Gradients Setup
+        // -------------------------------------------------------------
+
+        f32 du_dy = (vBottom->UV.X - vTop->UV.X) * invHeightTotal;
+        f32 dv_dy = (vBottom->UV.Y - vTop->UV.Y) * invHeightTotal;
+
+        f32 uAtMid = du_dy * dyTopMid + vTop->UV.X;
+        f32 vAtMid = dv_dy * dyTopMid + vTop->UV.Y;
+
+        f32 invDeltaX = 1.0f / (xLongAtMid - vMid->XYZ.X);
+        f32 xShortUpper = yOffsetFromTop * dxdyShortUpper + vTop->XYZ.X;
+        f32 xLong = yOffsetFromTop * dxdyLong + vTop->XYZ.X;
+
+        const f32 texWidth = State.Textures.Selected.WidthAsFloat;
+        const f32 texWidthSq = State.Textures.Selected.WidthSquaredAsFloat;
+
+        // Precompute texture gradient constants for span drawer
+        f32 tex_u = (uAtMid - vMid->UV.X) * invDeltaX * texWidth;
+        f32 tex_v = (vAtMid - vMid->UV.Y) * invDeltaX * texWidthSq;
+
+        CALCULATE_WITH_206_158_430_208(State.Textures.U, tex_u);
+        CALCULATE_WITH_206_158_430_208(State.Textures.V, tex_v);
+
+        f32 topColor = (f32)(vTop->Color & 0xFF);
+        f32 bottomColor = (f32)(vBottom->Color & 0xFF);
+        f32 topBottomColorStep = (bottomColor - topColor) * invHeightTotal;
+
+        f32 midColor = (f32)(vMid->Color & 0xFF);
+        f32 topMidColorStep = (midColor - topColor) * invDyTopMid;
+
+        CALCULATE_WITH_103_079_215_104(VertexColorIncrement, ((topBottomColorStep * dyTopMid + topColor) - midColor) * invDeltaX);
+
+        // -------------------------------------------------------------
+        // STEP 5: PHASE 1 - Upper Half Rasterization (Top to Middle)
+        // -------------------------------------------------------------
+
+        if (xLongAtMid <= vMid->XYZ.X)
+        {
+            du_dy *= State.Textures.Selected.WidthAsFloat;
+            dv_dy *= State.Textures.Selected.WidthSquaredAsFloat;
+
+            f32 currentColor = yOffsetFromTop * topBottomColorStep + topColor;
+            f32 currentU = yOffsetFromTop * du_dy + vTop->UV.X * State.Textures.Selected.WidthAsFloat;
+            f32 currentV = yOffsetFromTop * dv_dy + vTop->UV.Y * State.Textures.Selected.WidthSquaredAsFloat;
+
+            for (; scanlineY <= scanlineMidY; scanlineY++)
+            {
+                CALCULATE_WITH_103_079_215_104_UP(s32 start, xLong);
+                CALCULATE_WITH_103_079_215_104_DOWN(s32 end, xShortUpper);
+
+                if (start < State.ViewPort.X0) { start = State.ViewPort.X0; }
+                if (State.ViewPort.X1 < end) { end = State.ViewPort.X1; }
+
+                //CALCULATE_WITH_206_158_430_208(u32 x0, currentU);
+                //CALCULATE_WITH_206_158_430_208(u32 y0, currentV);
+
+                CALCULATE_WITH_206_158_430_208(u32 x0, (((f32)start - xLong) * tex_u + currentU));
+                CALCULATE_WITH_206_158_430_208(u32 y0, (((f32)start - xLong) * tex_v + currentV));
+
+                CALCULATE_WITH_103_079_215_104(u32 cc, (((f32)start - xLong) * invDeltaX + currentColor));
+
+                u16* pixels = (u16*)(surface + start * sizeof(u16));
+
+                if (start <= end) { DrawHorizontalLineTextureVertexColorGradient2(pixels, cc, (u32)(end - start), x0, y0); }
+
+                xShortUpper += dxdyShortUpper;
+                xLong += dxdyLong;
+
+                currentU += du_dy;
+                currentV += dv_dy;
+
+                currentColor += topBottomColorStep;
+                surface += State.Renderer.Settings.Width * sizeof(u16);
+            }
+
+            // -------------------------------------------------------------
+            // STEP 6: PHASE 2 - Lower Half Rasterization (Middle to Bottom)
+            // -------------------------------------------------------------
+
+            f32 dyBottomMid = vBottom->XYZ.Y - vMid->XYZ.Y;
+            f32 dxdyShortLower = (dyBottomMid != 0.0f) ? (vBottom->XYZ.X - vMid->XYZ.X) / dyBottomMid : 0.0f;
+
+            scanlineY = ADJUSTPIXELUP(vMid->XYZ.Y);
+            s32 scanlineBottomY = ADJUSTPIXELDOWN(vBottom->XYZ.Y);
+
+            if (vBottom->XYZ.Y - (f32)scanlineBottomY == 0.0f) { scanlineBottomY--; }
+
+            if (scanlineY < State.ViewPort.Y0) { scanlineY = State.ViewPort.Y0; }
+            if (State.ViewPort.Y1 < scanlineBottomY) { scanlineBottomY = State.ViewPort.Y1; }
+
+            f32 dyFromMid = (f32)scanlineY - vMid->XYZ.Y;
+            f32 xShortLower = dyFromMid * dxdyShortLower + vMid->XYZ.X;
+
+            currentU = dyFromMid * du_dy + uAtMid * State.Textures.Selected.WidthAsFloat;
+            currentV = dyFromMid * dv_dy + vAtMid * State.Textures.Selected.WidthSquaredAsFloat;
+
+            for (; scanlineY <= scanlineBottomY; scanlineY++)
+            {
+                CALCULATE_WITH_103_079_215_104_UP(s32 start, xLong);
+                CALCULATE_WITH_103_079_215_104_DOWN(s32 end, xShortLower);
+
+                if (start < State.ViewPort.X0) { start = State.ViewPort.X0; }
+                if (State.ViewPort.X1 < end) { end = State.ViewPort.X1; }
+
+                //CALCULATE_WITH_206_158_430_208(u32 x0, currentU);
+                //CALCULATE_WITH_206_158_430_208(u32 y0, currentV);
+
+                CALCULATE_WITH_206_158_430_208(u32 x0, (((f32)start - xLong) * tex_u + currentU));
+                CALCULATE_WITH_206_158_430_208(u32 y0, (((f32)start - xLong) * tex_v + currentV));
+
+                CALCULATE_WITH_103_079_215_104(u32 cc, (((f32)start - xLong) * invDeltaX + currentColor));
+
+                u16* pixels = (u16*)(surface + start * sizeof(u16));
+
+                if (start <= end) { DrawHorizontalLineTextureVertexColorGradient2(pixels, cc, (u32)(end - start), x0, y0); }
+
+                xShortLower += dxdyShortLower;
+                xLong += dxdyLong;
+
+                currentU += du_dy;
+                currentV += dv_dy;
+
+                currentColor += topBottomColorStep;
+                surface += State.Renderer.Settings.Width * sizeof(u16);
+            }
+        }
+        else
+        {
+            // --- Sub-case B: Short edge on left, Long edge on right (Alternate Orientation) ---
+            f32 du_dx_step = (vMid->UV.X - vTop->UV.X) * invDyTopMid * texWidth;
+            f32 dv_dx_step = (vMid->UV.Y - vTop->UV.Y) * invDyTopMid * texWidthSq;
+
+            f32 currentColor = yOffsetFromTop * topMidColorStep + (f32)(vTop->Color & 0xFF);
+
+            f32 currentU = yOffsetFromTop * du_dx_step + vTop->UV.X * texWidth;
+            f32 currentV = yOffsetFromTop * dv_dx_step + vTop->UV.Y * texWidthSq;
+
+            for (; scanlineY <= scanlineMidY; scanlineY++)
+            {
+                CALCULATE_WITH_103_079_215_104_UP(s32 start, xShortUpper);
+                CALCULATE_WITH_103_079_215_104_DOWN(s32 end, xLong);
+
+                if (start < State.ViewPort.X0) { start = State.ViewPort.X0; }
+                if (State.ViewPort.X1 < end) { end = State.ViewPort.X1; }
+
+                //CALCULATE_WITH_206_158_430_208(u32 x0, currentU);
+                //CALCULATE_WITH_206_158_430_208(u32 y0, currentV);
+
+                CALCULATE_WITH_206_158_430_208(u32 x0, (((f32)start - xShortUpper) * tex_u + currentU));
+                CALCULATE_WITH_206_158_430_208(u32 y0, (((f32)start - xShortUpper) * tex_v + currentV));
+
+                CALCULATE_WITH_103_079_215_104(u32 cc, (((f32)start - xShortUpper) * invDeltaX + currentColor));
+
+                u16* pixels = (u16*)(surface + start * sizeof(u16));
+
+                if (start <= end) { DrawHorizontalLineTextureVertexColorGradient2(pixels, cc, (u32)(end - start), x0, y0); }
+
+                xShortUpper += dxdyShortUpper;
+                xLong += dxdyLong;
+
+                currentU += du_dx_step;
+                currentV += dv_dx_step;
+
+                currentColor += topMidColorStep;
+                surface += State.Renderer.Settings.Width * sizeof(u16);
+            }
+
+            // --- PHASE 2 (Sub-case B): Middle to Bottom ---
+            f32 dyBottomMid = vBottom->XYZ.Y - vMid->XYZ.Y;
+            f32 invDyBottomMid = (dyBottomMid != 0.0f) ? (1.0f / dyBottomMid) : 0.0f;
+            f32 dxdyShortLower = (vBottom->XYZ.X - vMid->XYZ.X) * invDyBottomMid;
+
+            f32 du_lower_step = (vBottom->UV.X - vMid->UV.X) * invDyBottomMid * texWidth;
+            f32 dv_lower_step = (vBottom->UV.Y - vMid->UV.Y) * invDyBottomMid * texWidthSq;
+
+            scanlineY = ADJUSTPIXELUP(vMid->XYZ.Y);
+            s32 scanlineBottomY = ADJUSTPIXELDOWN(vBottom->XYZ.Y);
+
+            if (vBottom->XYZ.Y - (f32)scanlineBottomY == 0.0f) { scanlineBottomY--; }
+            if (scanlineY < State.ViewPort.Y0) { scanlineY = State.ViewPort.Y0; }
+            if (State.ViewPort.Y1 < scanlineBottomY) { scanlineBottomY = State.ViewPort.Y1; }
+
+            f32 bottomMidColor = (bottomColor - midColor) * invDyBottomMid;
+
+            f32 dyFromMid = (f32)scanlineY - vMid->XYZ.Y;
+            f32 xShortLower = dyFromMid * dxdyShortLower + vMid->XYZ.X;
+
+            currentU = dyFromMid * du_lower_step + vMid->UV.X * texWidth;
+            currentV = dyFromMid * dv_lower_step + vMid->UV.Y * texWidthSq;
+
+            currentColor = dyFromMid * bottomMidColor + midColor;
+
+            for (; scanlineY <= scanlineBottomY; scanlineY++)
+            {
+                CALCULATE_WITH_103_079_215_104_UP(s32 start, xShortLower);
+                CALCULATE_WITH_103_079_215_104_DOWN(s32 end, xLong);
+
+                if (start < State.ViewPort.X0) { start = State.ViewPort.X0; }
+                if (State.ViewPort.X1 < end) { end = State.ViewPort.X1; }
+
+                //CALCULATE_WITH_206_158_430_208(u32 x0, currentU);
+                //CALCULATE_WITH_206_158_430_208(u32 y0, currentV);
+
+                CALCULATE_WITH_206_158_430_208(u32 x0, (((f32)start - xShortLower) * tex_u + currentU));
+                CALCULATE_WITH_206_158_430_208(u32 y0, (((f32)start - xShortLower) * tex_v + currentV));
+
+                CALCULATE_WITH_103_079_215_104(u32 cc, (((f32)start - xShortLower) * invDeltaX + currentColor));
+
+                u16* pixels = (u16*)(surface + start * sizeof(u16));
+
+                if (start <= end) { DrawHorizontalLineTextureVertexColorGradient2(pixels, cc, (u32)(end - start), x0, y0); }
+
+                xShortLower += dxdyShortLower;
+                xLong += dxdyLong;
+
+                currentU += du_lower_step;
+                currentV += dv_lower_step;
+
+                currentColor += bottomMidColor;
+                surface += State.Renderer.Settings.Width * sizeof(u16);
+            }
+        }
+    }
+
+    // 0x6001bdb0
+    void DrawTriangleTextureVertexColorGradient4(RTLVX* a, RTLVX* b, RTLVX* c)
+    {
+        // Local vertex pointers for sorting (Top, Mid, Bottom)
+        RTLVX* vTop = a;
+        RTLVX* vMid = b;
+        RTLVX* vBottom = c;
+
+        // -------------------------------------------------------------
+        // STEP 1: Sort Vertices Vertically by Y-Coordinate (Ascending)
+        // -------------------------------------------------------------
+        if (vMid->XYZ.Y < vTop->XYZ.Y)
+        {
+            State.Vertexes.Start = vTop;
+            RTLVX* temp = vTop; vTop = vMid; vMid = temp;
+        }
+
+        if (vBottom->XYZ.Y < vTop->XYZ.Y)
+        {
+            State.Vertexes.Start = vTop;
+            RTLVX* temp = vTop; vTop = vBottom; vBottom = temp;
+        }
+
+        if (vBottom->XYZ.Y < vMid->XYZ.Y)
+        {
+            State.Vertexes.Start = vMid;
+            RTLVX* temp = vMid; vMid = vBottom; vBottom = temp;
+        }
+
+        // -------------------------------------------------------------
+        // STEP 2: Compute Edge Slopes and Total Heights
+        // -------------------------------------------------------------
+
+        f32 totalHeight = vBottom->XYZ.Y - vTop->XYZ.Y;
+        f32 invHeightTotal = 1.0f / totalHeight;
+
+        f32 dyTopMid = vMid->XYZ.Y - vTop->XYZ.Y;
+        f32 invDyTopMid = 1.0f / dyTopMid;
+
+        f32 dxdyLong = (vBottom->XYZ.X - vTop->XYZ.X) * invHeightTotal;
+        f32 dxdyShortUpper = (vMid->XYZ.X - vTop->XYZ.X) * invDyTopMid;
+        f32 xLongAtMid = dxdyLong * dyTopMid + vTop->XYZ.X;
+
+        // -------------------------------------------------------------
+        // STEP 3: Y-Viewport Clipping & Scanline Range Setup
+        // -------------------------------------------------------------
+
+        s32 scanlineY = ADJUSTPIXELUP(vTop->XYZ.Y);
+        s32 scanlineMidY = ADJUSTPIXELDOWN(vMid->XYZ.Y);
+
+        if (vMid->XYZ.Y - (f32)scanlineMidY == 0.0f) { scanlineMidY--; }
+
+        if (scanlineY < State.ViewPort.Y0) { scanlineY = State.ViewPort.Y0; }
+        if (State.ViewPort.Y1 < scanlineMidY) { scanlineMidY = State.ViewPort.Y1; }
+
+        f32 yOffsetFromTop = (f32)scanlineY - vTop->XYZ.Y;
+        addr surface = (addr)State.Renderer.Surface.Surface + RendererSurfaceStride * scanlineY;
+
+        // -------------------------------------------------------------
+        // STEP 4: Texture UV Gradients Setup
+        // -------------------------------------------------------------
+
+        f32 du_dy = (vBottom->UV.X - vTop->UV.X) * invHeightTotal;
+        f32 dv_dy = (vBottom->UV.Y - vTop->UV.Y) * invHeightTotal;
+
+        f32 uAtMid = du_dy * dyTopMid + vTop->UV.X;
+        f32 vAtMid = dv_dy * dyTopMid + vTop->UV.Y;
+
+        f32 invDeltaX = 1.0f / (xLongAtMid - vMid->XYZ.X);
+        f32 xShortUpper = yOffsetFromTop * dxdyShortUpper + vTop->XYZ.X;
+        f32 xLong = yOffsetFromTop * dxdyLong + vTop->XYZ.X;
+
+        const f32 texWidth = State.Textures.Selected.WidthAsFloat;
+        const f32 texWidthSq = State.Textures.Selected.WidthSquaredAsFloat;
+
+        // Precompute texture gradient constants for span drawer
+        f32 tex_u = (uAtMid - vMid->UV.X) * invDeltaX * texWidth;
+        f32 tex_v = (vAtMid - vMid->UV.Y) * invDeltaX * texWidthSq;
+
+        CALCULATE_WITH_206_158_430_208(State.Textures.U, tex_u);
+        CALCULATE_WITH_206_158_430_208(State.Textures.V, tex_v);
+
+        f32 topColor = (f32)(vTop->Color & 0xFF);
+        f32 bottomColor = (f32)(vBottom->Color & 0xFF);
+        f32 topBottomColorStep = (bottomColor - topColor) * invHeightTotal;
+
+        f32 midColor = (f32)(vMid->Color & 0xFF);
+        f32 topMidColorStep = (midColor - topColor) * invDyTopMid;
+
+        CALCULATE_WITH_103_079_215_104(VertexColorIncrement, ((topBottomColorStep * dyTopMid + topColor) - midColor) * invDeltaX);
+
+        // -------------------------------------------------------------
+        // STEP 5: PHASE 1 - Upper Half Rasterization (Top to Middle)
+        // -------------------------------------------------------------
+
+        if (xLongAtMid <= vMid->XYZ.X)
+        {
+            du_dy *= State.Textures.Selected.WidthAsFloat;
+            dv_dy *= State.Textures.Selected.WidthSquaredAsFloat;
+
+            f32 currentColor = yOffsetFromTop * topBottomColorStep + topColor;
+            f32 currentU = yOffsetFromTop * du_dy + vTop->UV.X * State.Textures.Selected.WidthAsFloat;
+            f32 currentV = yOffsetFromTop * dv_dy + vTop->UV.Y * State.Textures.Selected.WidthSquaredAsFloat;
+
+            for (; scanlineY <= scanlineMidY; scanlineY++)
+            {
+                CALCULATE_WITH_103_079_215_104_UP(s32 start, xLong);
+                CALCULATE_WITH_103_079_215_104_DOWN(s32 end, xShortUpper);
+
+                if (start < State.ViewPort.X0) { start = State.ViewPort.X0; }
+                if (State.ViewPort.X1 < end) { end = State.ViewPort.X1; }
+
+                //CALCULATE_WITH_206_158_430_208(u32 x0, currentU);
+                //CALCULATE_WITH_206_158_430_208(u32 y0, currentV);
+
+                CALCULATE_WITH_206_158_430_208(u32 x0, (((f32)start - xLong) * tex_u + currentU));
+                CALCULATE_WITH_206_158_430_208(u32 y0, (((f32)start - xLong) * tex_v + currentV));
+
+                CALCULATE_WITH_103_079_215_104(u32 cc, (((f32)start - xLong) * invDeltaX + currentColor));
+
+                u16* pixels = (u16*)(surface + start * sizeof(u16));
+
+                if (start <= end) { DrawHorizontalLineTextureVertexColorGradient2(pixels, cc, (u32)(end - start), x0, y0); }
+
+                xShortUpper += dxdyShortUpper;
+                xLong += dxdyLong;
+
+                currentU += du_dy;
+                currentV += dv_dy;
+
+                currentColor += topBottomColorStep;
+                surface += State.Renderer.Settings.Width * sizeof(u16);
+            }
+
+            // -------------------------------------------------------------
+            // STEP 6: PHASE 2 - Lower Half Rasterization (Middle to Bottom)
+            // -------------------------------------------------------------
+
+            f32 dyBottomMid = vBottom->XYZ.Y - vMid->XYZ.Y;
+            f32 dxdyShortLower = (dyBottomMid != 0.0f) ? (vBottom->XYZ.X - vMid->XYZ.X) / dyBottomMid : 0.0f;
+
+            scanlineY = ADJUSTPIXELUP(vMid->XYZ.Y);
+            s32 scanlineBottomY = ADJUSTPIXELDOWN(vBottom->XYZ.Y);
+
+            if (vBottom->XYZ.Y - (f32)scanlineBottomY == 0.0f) { scanlineBottomY--; }
+
+            if (scanlineY < State.ViewPort.Y0) { scanlineY = State.ViewPort.Y0; }
+            if (State.ViewPort.Y1 < scanlineBottomY) { scanlineBottomY = State.ViewPort.Y1; }
+
+            f32 dyFromMid = (f32)scanlineY - vMid->XYZ.Y;
+            f32 xShortLower = dyFromMid * dxdyShortLower + vMid->XYZ.X;
+
+            currentU = dyFromMid * du_dy + uAtMid * State.Textures.Selected.WidthAsFloat;
+            currentV = dyFromMid * dv_dy + vAtMid * State.Textures.Selected.WidthSquaredAsFloat;
+
+            for (; scanlineY <= scanlineBottomY; scanlineY++)
+            {
+                CALCULATE_WITH_103_079_215_104_UP(s32 start, xLong);
+                CALCULATE_WITH_103_079_215_104_DOWN(s32 end, xShortLower);
+
+                if (start < State.ViewPort.X0) { start = State.ViewPort.X0; }
+                if (State.ViewPort.X1 < end) { end = State.ViewPort.X1; }
+
+                //CALCULATE_WITH_206_158_430_208(u32 x0, currentU);
+                //CALCULATE_WITH_206_158_430_208(u32 y0, currentV);
+
+                CALCULATE_WITH_206_158_430_208(u32 x0, (((f32)start - xLong) * tex_u + currentU));
+                CALCULATE_WITH_206_158_430_208(u32 y0, (((f32)start - xLong) * tex_v + currentV));
+
+                CALCULATE_WITH_103_079_215_104(u32 cc, (((f32)start - xLong) * invDeltaX + currentColor));
+
+                u16* pixels = (u16*)(surface + start * sizeof(u16));
+
+                if (start <= end) { DrawHorizontalLineTextureVertexColorGradient2(pixels, cc, (u32)(end - start), x0, y0); }
+
+                xShortLower += dxdyShortLower;
+                xLong += dxdyLong;
+
+                currentU += du_dy;
+                currentV += dv_dy;
+
+                currentColor += topBottomColorStep;
+                surface += State.Renderer.Settings.Width * sizeof(u16);
+            }
+        }
+        else
+        {
+            // --- Sub-case B: Short edge on left, Long edge on right (Alternate Orientation) ---
+            f32 du_dx_step = (vMid->UV.X - vTop->UV.X) * invDyTopMid * texWidth;
+            f32 dv_dx_step = (vMid->UV.Y - vTop->UV.Y) * invDyTopMid * texWidthSq;
+
+            f32 currentColor = yOffsetFromTop * topMidColorStep + (f32)(vTop->Color & 0xFF);
+
+            f32 currentU = yOffsetFromTop * du_dx_step + vTop->UV.X * texWidth;
+            f32 currentV = yOffsetFromTop * dv_dx_step + vTop->UV.Y * texWidthSq;
+
+            for (; scanlineY <= scanlineMidY; scanlineY++)
+            {
+                CALCULATE_WITH_103_079_215_104_UP(s32 start, xShortUpper);
+                CALCULATE_WITH_103_079_215_104_DOWN(s32 end, xLong);
+
+                if (start < State.ViewPort.X0) { start = State.ViewPort.X0; }
+                if (State.ViewPort.X1 < end) { end = State.ViewPort.X1; }
+
+                //CALCULATE_WITH_206_158_430_208(u32 x0, currentU);
+                //CALCULATE_WITH_206_158_430_208(u32 y0, currentV);
+
+                CALCULATE_WITH_206_158_430_208(u32 x0, (((f32)start - xShortUpper) * tex_u + currentU));
+                CALCULATE_WITH_206_158_430_208(u32 y0, (((f32)start - xShortUpper) * tex_v + currentV));
+
+                CALCULATE_WITH_103_079_215_104(u32 cc, (((f32)start - xShortUpper) * invDeltaX + currentColor));
+
+                u16* pixels = (u16*)(surface + start * sizeof(u16));
+
+                if (start <= end) { DrawHorizontalLineTextureVertexColorGradient2(pixels, cc, (u32)(end - start), x0, y0); }
+
+                xShortUpper += dxdyShortUpper;
+                xLong += dxdyLong;
+
+                currentU += du_dx_step;
+                currentV += dv_dx_step;
+
+                currentColor += topMidColorStep;
+                surface += State.Renderer.Settings.Width * sizeof(u16);
+            }
+
+            // --- PHASE 2 (Sub-case B): Middle to Bottom ---
+            f32 dyBottomMid = vBottom->XYZ.Y - vMid->XYZ.Y;
+            f32 invDyBottomMid = (dyBottomMid != 0.0f) ? (1.0f / dyBottomMid) : 0.0f;
+            f32 dxdyShortLower = (vBottom->XYZ.X - vMid->XYZ.X) * invDyBottomMid;
+
+            f32 du_lower_step = (vBottom->UV.X - vMid->UV.X) * invDyBottomMid * texWidth;
+            f32 dv_lower_step = (vBottom->UV.Y - vMid->UV.Y) * invDyBottomMid * texWidthSq;
+
+            scanlineY = ADJUSTPIXELUP(vMid->XYZ.Y);
+            s32 scanlineBottomY = ADJUSTPIXELDOWN(vBottom->XYZ.Y);
+
+            if (vBottom->XYZ.Y - (f32)scanlineBottomY == 0.0f) { scanlineBottomY--; }
+            if (scanlineY < State.ViewPort.Y0) { scanlineY = State.ViewPort.Y0; }
+            if (State.ViewPort.Y1 < scanlineBottomY) { scanlineBottomY = State.ViewPort.Y1; }
+
+            f32 bottomMidColor = (bottomColor - midColor) * invDyBottomMid;
+
+            f32 dyFromMid = (f32)scanlineY - vMid->XYZ.Y;
+            f32 xShortLower = dyFromMid * dxdyShortLower + vMid->XYZ.X;
+
+            currentU = dyFromMid * du_lower_step + vMid->UV.X * texWidth;
+            currentV = dyFromMid * dv_lower_step + vMid->UV.Y * texWidthSq;
+
+            currentColor = dyFromMid * bottomMidColor + midColor;
+
+            for (; scanlineY <= scanlineBottomY; scanlineY++)
+            {
+                CALCULATE_WITH_103_079_215_104_UP(s32 start, xShortLower);
+                CALCULATE_WITH_103_079_215_104_DOWN(s32 end, xLong);
+
+                if (start < State.ViewPort.X0) { start = State.ViewPort.X0; }
+                if (State.ViewPort.X1 < end) { end = State.ViewPort.X1; }
+
+                //CALCULATE_WITH_206_158_430_208(u32 x0, currentU);
+                //CALCULATE_WITH_206_158_430_208(u32 y0, currentV);
+
+                CALCULATE_WITH_206_158_430_208(u32 x0, (((f32)start - xShortLower) * tex_u + currentU));
+                CALCULATE_WITH_206_158_430_208(u32 y0, (((f32)start - xShortLower) * tex_v + currentV));
+
+                CALCULATE_WITH_103_079_215_104(u32 cc, (((f32)start - xShortLower) * invDeltaX + currentColor));
+
+                u16* pixels = (u16*)(surface + start * sizeof(u16));
+
+                if (start <= end) { DrawHorizontalLineTextureVertexColorGradient2(pixels, cc, (u32)(end - start), x0, y0); }
+
+                xShortLower += dxdyShortLower;
+                xLong += dxdyLong;
+
+                currentU += du_lower_step;
+                currentV += dv_lower_step;
+
+                currentColor += bottomMidColor;
                 surface += State.Renderer.Settings.Width * sizeof(u16);
             }
         }
