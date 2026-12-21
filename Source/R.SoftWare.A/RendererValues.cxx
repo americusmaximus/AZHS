@@ -53,6 +53,8 @@ namespace RendererModuleValues
 
     f64 DrawTriangleValue;
 
+    u32 VertexColorIncrement;
+
     s32 UnknownArray06[MAX_UNKNOWN_COUNT] =
     {
         0, 0, 0, 0, 1, -1
