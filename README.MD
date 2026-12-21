@@ -75,10 +75,10 @@ The re-implementation renderers contain various fixes for the correctness of tri
 
 ## Similar Projects
 ### Predecessors
-1. [AutoZone Hot Pursuit](https://github.com/americusmaximus/AZHP)
+1. [Need For Speed Hot Pursuit](https://github.com/americusmaximus/AZHP)
 
 ### Successors
-1. [AutoZone Motor City Online](https://github.com/americusmaximus/AZMCO)
+1. [Motor City Online](https://github.com/americusmaximus/AZMCO)
 
 ## Tools
 1. [Vivianne](https://github.com/TheXDS/Vivianne) - a tool for viewing car models from .viv files.
