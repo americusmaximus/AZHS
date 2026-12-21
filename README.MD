@@ -64,6 +64,15 @@ The original game acquired DirectX 7 renderer with the patch 4.50 in 2001, which
 ![AutoZone DirectX 76 Renderer](./Extras/DirectX7A.png)
 ![AutoZone DirectX 7 Renderer](./Extras/DirectX7M.png)
 
+#### Software Renderer
+The original game was shipped with the software renderer on top of basic DirectDraw 2D graphics capabilities. The software rendering is the default renderer which is selected during the installation of the game from the CD, although the installer offers graphics capabilities test in order to select hardware-accelerated renderers.
+
+The re-implementation renderers contain various fixes for the correctness of triangle drawing. A separate note deserves the fact that the game can pass a function pointer to the renderer to change the default function for drawing a horizontal line of pixels, which is bizarre, ignoring this capability doesn't seem to affect anything.
+
+1. `Software A` is a renderer based on the original file `softtria.dll` unversioned library that shipped with the game.
+
+![AutoZone Software Renderer](./Extras/SoftwareA.png)
+
 ## Similar Projects
 ### Predecessors
 1. [AutoZone Hot Pursuit](https://github.com/americusmaximus/AZHP)
