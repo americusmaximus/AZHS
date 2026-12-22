@@ -361,9 +361,9 @@ namespace RendererModule
         const u32 actual = state & RENDERER_MODULE_SELECT_STATE_MASK;
         const u32 stage = MAKETEXTURESTAGEVALUE(state);
 
-        const s32 indx = AcquireTextureStateStageIndex(actual);
+        const s32 indx = AcquireRendererStateIndex(actual);
 
-        if (indx >= 0) { return State.Textures.StageStates[indx].Values[stage]; }
+        if (indx >= 0) { return State.Renderer.States[indx].Values[stage]; }
 
         return RENDERER_MODULE_FAILURE;
     }

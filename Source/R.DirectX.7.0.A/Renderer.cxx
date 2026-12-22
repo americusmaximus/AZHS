@@ -2657,35 +2657,32 @@ namespace RendererModule
         const u32 actual = state & RENDERER_MODULE_SELECT_STATE_MASK;
         const u32 stage = MAKETEXTURESTAGEVALUE(state);
 
-        const s32 indx = AcquireTextureStateStageIndex(actual);
+        const s32 indx = AcquireRendererStateIndex(actual);
 
-        if (indx >= 0) { State.Textures.StageStates[indx].Values[stage] = (s32)value; }
+        if (indx >= 0) { State.Renderer.States[indx].Values[stage] = (u32)value; }
 
         if (State.Lambdas.SelectState != NULL) { State.Lambdas.SelectState(actual, value); }
     }
 
     // 0x60001e20
-    s32 AcquireTextureStateStageIndex(const u32 state)
+    s32 AcquireRendererStateIndex(const u32 state)
     {
-        s32 sum = 0;
-        u32 indx = 0;
+        s32 indx = 0, sum = 0;
 
-        while (state < RendererModuleValues::MinMax[indx].Min || RendererModuleValues::MinMax[indx].Max < state)
+        while (state < ActiveRendererStates[indx].Min || ActiveRendererStates[indx].Max < state)
         {
-            sum = sum + (RendererModuleValues::MinMax[indx].Max - RendererModuleValues::MinMax[indx].Min);
+            sum += ActiveRendererStates[indx].Max - ActiveRendererStates[indx].Min;
 
-            indx = indx + 1;
-
-            if (5 < indx) { return -1; } // TODO
+            if (++indx >= RENDERER_MAX_ALLOWED_STATE_RANGE_COUNT) { return -1; }
         }
 
-        return (sum - RendererModuleValues::MinMax[indx].Min) + state;
+        return state + sum - ActiveRendererStates[indx].Min;
     }
 
     // 0x60001f20
     void InitializeTextureStateStates(void)
     {
-        ZeroMemory(State.Textures.StageStates, MAX_TEXTURE_STATE_STATE_COUNT * sizeof(TextureStageState));
+        ZeroMemory(State.Renderer.States, MAX_RENDERER_SAVE_STATE_COUNT * sizeof(TextureStageState));
     }
 
     // 0x6000b590

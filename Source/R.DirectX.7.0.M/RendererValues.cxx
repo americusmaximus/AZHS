@@ -62,15 +62,10 @@ namespace RendererModuleValues
 
     u8 RendererFogAlphas[MAX_OUTPUT_FOG_ALPHA_COUNT];
 
-    RendererModule::MinMax MinMax[6] =
+    RendererStateRange ActiveRendererStates[RENDERER_MAX_ALLOWED_STATE_RANGE_COUNT] =
     {
-        { 0x0,   0x4a },
-        { 0x64,  0x6e },
-        { 0xc8,  0xd7 },
-        { 0x12c, 0x13b },
-        { 0x190, 0x19f },
-        { 0x2bc, 0x2cb }
-    }; // TODO
+        { 0, 74 }, { 100, 110 }, { 200, 215 }, { 300, 315 }, { 400, 415 }, { 700, 715 }
+    };
 
     RendererModuleDescriptor2 ModuleDescriptor;
     RendererModuleDescriptorDeviceCapabilities ModuleDescriptorDeviceCapabilities[MAX_DEVICE_CAPABILITIES_COUNT];

@@ -63,7 +63,7 @@ namespace RendererModuleValues
 
     extern u8 RendererFogAlphas[MAX_OUTPUT_FOG_ALPHA_COUNT];                    // 0x60018740
 
-    extern RendererModule::MinMax MinMax[6];                                    // 0x60017088 // TODO
+    extern RendererModule::RendererStateRange ActiveRendererStates[RENDERER_MAX_ALLOWED_STATE_RANGE_COUNT]; // 0x60017088
 
     extern RendererModule::RendererModuleDescriptor2 ModuleDescriptor;          // 0x600fc7c0
     extern RendererModule::RendererModuleDescriptorDeviceCapabilities ModuleDescriptorDeviceCapabilities[MAX_DEVICE_CAPABILITIES_COUNT]; // 0x60017250

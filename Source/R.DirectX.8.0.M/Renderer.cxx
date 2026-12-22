@@ -322,7 +322,7 @@ namespace RendererModule
     // 0x60003270
     void InitializeTextureStateStates(void)
     {
-        ZeroMemory(State.Textures.StageStates, MAX_TEXTURE_STATE_STATE_COUNT * sizeof(TextureStageState));
+        ZeroMemory(State.Textures.StageStates, MAX_RENDERER_SAVE_STATE_COUNT * sizeof(TextureStageState));
     }
 
     // 0x60003b80

@@ -30,49 +30,51 @@ SOFTWARE.
 
 #include "DirectDraw.hxx"
 
-#define STATE_INITIAL (-1)
-#define STATE_INACTIVE 0
-#define STATE_ACTIVE 1
+#define STATE_INITIAL                               (-1)
+#define STATE_INACTIVE                              0
+#define STATE_ACTIVE                                1
 
-#define CLEAR_DEPTH_VALUE (1.0f)
-#define DEFAULT_FOG_COLOR 0x00FF0000
-#define DEFAULT_FOG_DINSITY (1.0f)
-#define DEFAULT_FOG_END (1.0f)
-#define DEFAULT_FOG_START (0.0f)
-#define DXT_FORMAT_DXT1 1
-#define DXT_FORMAT_DXT2 2
-#define DXT_FORMAT_DXT3 3
-#define DXT_FORMAT_NONE 0
-#define ENVIRONMENT_SECTION_NAME "DX7"
-#define INVALID_TEXTURE_FORMAT_COUNT (-1)
-#define INVALID_TEXTURE_FORMAT_INDEX (-1)
-#define LOCK_NONE 0
-#define LOCK_READ 1
-#define LOCK_WRITE 2
-#define MAX_ACTIVE_SURFACE_COUNT 8
-#define MAX_ACTIVE_UNKNOWN_COUNT 4
-#define MAX_ACTIVE_USABLE_TEXTURE_FORMAT_COUNT 20
-#define MAX_DEVICE_CAPABILITIES_COUNT 128 /* ORIGINAL: 98 */
-#define MAX_ENUMERATE_DEVICE_COUNT 60 /* ORIGINAL: 16 */
-#define MAX_ENUMERATE_DEVICE_NAME_COUNT 60 /* ORIGINAL: 10 */
-#define MAX_LARGE_INDEX_COUNT 65536
-#define MAX_OUTPUT_FOG_ALPHA_COUNT 256
-#define MAX_OUTPUT_FOG_ALPHA_VALUE 255
-#define MAX_TEXTURE_DEPTH_FORMAT_COUNT 16 /* ORIGINAL: 6 */
-#define MAX_TEXTURE_FORMAT_COUNT 128 /* ORIGINAL: 32 */
-#define MAX_TEXTURE_PALETTE_COLOR_COUNT 256
-#define MAX_TEXTURE_STAGE_COUNT 8
-#define MAX_TEXTURE_STATE_STATE_COUNT 120
-#define MAX_UNKNOWN_COUNT (MAX_ACTIVE_UNKNOWN_COUNT + 2)
-#define MAX_USABLE_TEXTURE_FORMAT_COUNT (MAX_ACTIVE_USABLE_TEXTURE_FORMAT_COUNT + 2)
-#define MAX_VERTEX_COUNT 32768
-#define MAX_WINDOW_COUNT 65536
-#define MIN_DEVICE_AVAIABLE_VIDEO_MEMORY (16 * 1024 * 1024) /* ORIGINAL: 0x200000 (2 MB) */
-#define MIN_WINDOW_INDEX 8
+#define CLEAR_DEPTH_VALUE                           (1.0f)
+#define DEFAULT_FOG_COLOR                           0x00FF0000
+#define DEFAULT_FOG_DINSITY                         (1.0f)
+#define DEFAULT_FOG_END                             (1.0f)
+#define DEFAULT_FOG_START                           (0.0f)
+#define DXT_FORMAT_DXT1                             1
+#define DXT_FORMAT_DXT2                             2
+#define DXT_FORMAT_DXT3                             3
+#define DXT_FORMAT_NONE                             0
+#define ENVIRONMENT_SECTION_NAME                    "DX7"
+#define INVALID_TEXTURE_FORMAT_COUNT                (-1)
+#define INVALID_TEXTURE_FORMAT_INDEX                (-1)
+#define LOCK_NONE                                   0
+#define LOCK_READ                                   1
+#define LOCK_WRITE                                  2
+#define MAX_ACTIVE_SURFACE_COUNT                    8
+#define MAX_ACTIVE_UNKNOWN_COUNT                    4
+#define MAX_ACTIVE_USABLE_TEXTURE_FORMAT_COUNT      20
+#define MAX_DEVICE_CAPABILITIES_COUNT               128 /* ORIGINAL: 98 */
+#define MAX_ENUMERATE_DEVICE_COUNT                  60 /* ORIGINAL: 16 */
+#define MAX_ENUMERATE_DEVICE_NAME_COUNT             60 /* ORIGINAL: 10 */
+#define MAX_LARGE_INDEX_COUNT                       65536
+#define MAX_OUTPUT_FOG_ALPHA_COUNT                  256
+#define MAX_OUTPUT_FOG_ALPHA_VALUE                  255
+#define MAX_TEXTURE_DEPTH_FORMAT_COUNT              16 /* ORIGINAL: 6 */
+#define MAX_TEXTURE_FORMAT_COUNT                    128 /* ORIGINAL: 32 */
+#define MAX_TEXTURE_PALETTE_COLOR_COUNT             256
+#define MAX_TEXTURE_STAGE_COUNT                     8
+#define MAX_RENDERER_SAVE_STATE_COUNT               120
+#define MAX_UNKNOWN_COUNT                           (MAX_ACTIVE_UNKNOWN_COUNT + 2)
+#define MAX_USABLE_TEXTURE_FORMAT_COUNT             (MAX_ACTIVE_USABLE_TEXTURE_FORMAT_COUNT + 2)
+#define MAX_VERTEX_COUNT                            32768
+#define MAX_WINDOW_COUNT                            65536
+#define MIN_DEVICE_AVAIABLE_VIDEO_MEMORY            (16 * 1024 * 1024) /* ORIGINAL: 0x200000 (2 MB) */
+#define MIN_WINDOW_INDEX                            8
 
-#define RENDERER_CULL_MODE_CLOCK_WISE           0x00000000
-#define RENDERER_CULL_MODE_NONE                 0x00000001
-#define RENDERER_CULL_MODE_COUNTER_CLOCK_WISE   0x80000000
+#define RENDERER_MAX_ALLOWED_STATE_RANGE_COUNT      6
+
+#define RENDERER_CULL_MODE_CLOCK_WISE               0x00000000
+#define RENDERER_CULL_MODE_NONE                     0x00000001
+#define RENDERER_CULL_MODE_COUNTER_CLOCK_WISE       0x80000000
 
 #define RENDERER_INITIALIZE_TEXTURE_DETAILS_OK      1
 #define RENDERER_INITIALIZE_TEXTURE_DETAILS_ERROR   0
@@ -126,15 +128,14 @@ namespace RendererModule
     extern u32 DAT_6005ab50; // 0x6005ab50
     extern u32 DAT_6005ab5c; // 0x6005ab5c
 
-    struct MinMax
+    struct RendererStateRange
     {
-        u32 Min;
-        u32 Max;
+        u32 Min, Max;
     };
 
     struct TextureStageState
     {
-        s32 Values[MAX_TEXTURE_STAGE_COUNT];
+        u32 Values[MAX_TEXTURE_STAGE_COUNT];
     };
 
     struct TextureFormat
@@ -382,6 +383,11 @@ namespace RendererModule
 
         struct
         {
+            TextureStageState States[MAX_RENDERER_SAVE_STATE_COUNT]; // 0x6007b8a0
+        } Renderer;
+
+        struct
+        {
             BOOL IsActive; // 0x6001822c
         } Scene;
 
@@ -418,8 +424,6 @@ namespace RendererModule
             Renderer::RendererTexture* Recent;  // 0x60018858
 
             TextureStage Stages[MAX_TEXTURE_STAGE_COUNT]; // 0x6005a940
-
-            TextureStageState StageStates[MAX_TEXTURE_STATE_STATE_COUNT]; // 0x6007b8a0
 
             struct
             {
@@ -506,7 +510,7 @@ namespace RendererModule
     s32 AcquireRendererDeviceResulutionModeScore(const RendererModuleDescriptorDeviceCapabilities* caps, const u32 width, const u32 height, const u32 bpp);
     s32 AcquireRendererDeviceTextureFormatIndex(const u32 palette, const u32 alpha, const u32 red, const u32 green, const u32 blue, const u32 dxtf, const u32 dxtt);
     s32 AcquireSettingsValue(const s32 value, const char* section, const char* name);
-    s32 AcquireTextureStateStageIndex(const u32 state);
+    s32 AcquireRendererStateIndex(const u32 state);
     s32 InitializeRendererTextureDetails(Renderer::RendererTexture* tex, const BOOL destination);
     u32 AcquireDirectDrawDeviceCount(GUID** uids, HMONITOR** monitors, const char* section);
     u32 AcquirePixelFormat(const DDPIXELFORMAT* format);
