@@ -62,7 +62,7 @@ SOFTWARE.
 #define MAX_TEXTURE_FORMAT_COUNT                    128 /* ORIGINAL: 32 */
 #define MAX_TEXTURE_PALETTE_COLOR_COUNT             256
 #define MAX_TEXTURE_STAGE_COUNT                     8
-#define MAX_RENDERER_SAVE_STATE_COUNT               120
+#define MAX_RENDERER_SAVE_STATE_COUNT               256 /* ORIGINAL: 120 */
 #define MAX_UNKNOWN_COUNT                           (MAX_ACTIVE_UNKNOWN_COUNT + 2)
 #define MAX_USABLE_TEXTURE_FORMAT_COUNT             (MAX_ACTIVE_USABLE_TEXTURE_FORMAT_COUNT + 2)
 #define MAX_VERTEX_COUNT                            32768
