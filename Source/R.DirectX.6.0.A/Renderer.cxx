@@ -771,7 +771,8 @@ namespace RendererModule
 
                                 const HRESULT result = State.DX.Instance->GetAvailableVidMem(&caps, &total, &free);
 
-                                ModuleDescriptor.MemoryType = result == DD_OK ? total : 0;
+                                ModuleDescriptor.MemoryType =
+                                    result == DD_OK ? total : RENDERER_MODULE_TEXTURE_LOCATION_SYSTEM_MEMORY;
                             }
                         }
 
@@ -1176,7 +1177,7 @@ namespace RendererModule
 
                         State.Settings.MaxAvailableMemory = result == DD_OK
                             ? height * pitch + total
-                            : MIN_DEVICE_AVAIABLE_VIDEO_MEMORY;
+                            : MIN_DEVICE_AVAILABLE_VIDEO_MEMORY;
                     }
 
                     {
@@ -1187,12 +1188,14 @@ namespace RendererModule
 
                         if (State.DX.Instance->GetAvailableVidMem(&caps, &total, &free) == DD_OK)
                         {
-                            ModuleDescriptor.MemoryType = 3; // TODO
+                            ModuleDescriptor.MemoryType =
+                                RENDERER_MODULE_TEXTURE_LOCATION_NON_LOCAL_VIDEO_MEMORY
+                                | RENDERER_MODULE_TEXTURE_LOCATION_LOCAL_VIDEO_MEMORY;
                             ModuleDescriptor.MemorySize = State.Settings.MaxAvailableMemory;
                         }
                         else
                         {
-                            ModuleDescriptor.MemoryType = 0; // TODO
+                            ModuleDescriptor.MemoryType = RENDERER_MODULE_TEXTURE_LOCATION_SYSTEM_MEMORY;
                             ModuleDescriptor.MemorySize = 0;
                         }
                     }
@@ -1205,7 +1208,7 @@ namespace RendererModule
 
                         if (State.DX.Instance->GetAvailableVidMem(&caps, &total, &free) == DD_OK)
                         {
-                            if (total != 0) { ModuleDescriptor.MemoryType = ModuleDescriptor.MemoryType | 0x8000; } // TODO
+                            if (total != 0) { ModuleDescriptor.MemoryType |= RENDERER_MODULE_TEXTURE_LOCATION_UNKNOWN; }
                         }
                     }
                 }

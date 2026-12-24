@@ -67,7 +67,7 @@ SOFTWARE.
 #define MAX_USABLE_TEXTURE_FORMAT_COUNT             (MAX_ACTIVE_USABLE_TEXTURE_FORMAT_COUNT + 2)
 #define MAX_VERTEX_COUNT                            32768
 #define MAX_WINDOW_COUNT                            65536
-#define MIN_DEVICE_AVAIABLE_VIDEO_MEMORY            (16 * 1024 * 1024) /* ORIGINAL: 0x200000 (2 MB) */
+#define MIN_DEVICE_AVAILABLE_VIDEO_MEMORY           (16 * 1024 * 1024) /* ORIGINAL: 0x200000 (2 MB) */
 #define MIN_WINDOW_INDEX                            8
 
 #define RENDERER_MAX_ALLOWED_STATE_RANGE_COUNT      6

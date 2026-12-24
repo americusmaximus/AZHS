@@ -941,9 +941,8 @@ namespace RendererModule
     // 0x60004210
     void AcquireRendererDeviceMemorySize(void)
     {
+        ModuleDescriptor.MemoryType = RENDERER_MODULE_TEXTURE_LOCATION_SYSTEM_MEMORY;
         ModuleDescriptor.MemorySize = State.DX.Device->GetAvailableTextureMem();
-
-        ModuleDescriptor.MemoryType = 0;
 
         if (MIN_SIMULTANEOUS_TEXTURE_COUNT < MaxRendererSimultaneousTextures)
         {
