@@ -1726,7 +1726,7 @@ namespace RendererModule
     // 0x60004220
     RendererTexture* InitializeRendererTexture(void)
     {
-        RendererTexture* result = (RendererTexture*)AllocateRendererTexture(sizeof(RendererTexture));
+        RendererTexture* result = AllocateRendererTexture(sizeof(RendererTexture));
 
         if (result == NULL) { LOGERROR("D3D texture allocation ran out of memory\n"); }
 
