@@ -3297,8 +3297,6 @@ namespace RendererModule
     // 0x6000b290
     u32 DisposeRendererTexture(RendererTexture* tex)
     {
-        if (State.Lambdas.ReleaseMemory != NULL) { return State.Lambdas.ReleaseMemory(tex); }
-
 #ifdef SUPPORT_PALETTE_TEXTURES
         if (tex->IsPalette)
         {
@@ -3306,6 +3304,8 @@ namespace RendererModule
             if (tex->PalettePixels != NULL) { free(tex->PalettePixels); }
         }
 #endif
+
+        if (State.Lambdas.ReleaseMemory != NULL) { return State.Lambdas.ReleaseMemory(tex); }
 
         free(tex);
 

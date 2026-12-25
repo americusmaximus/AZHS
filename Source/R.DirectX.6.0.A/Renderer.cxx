@@ -2369,9 +2369,9 @@ namespace RendererModule
     // 0x60007050
     RendererTexture* AllocateRendererTexture(const u32 size)
     {
-        if (State.Lambdas.AllocateMemory != NULL) { return (RendererTexture*)State.Lambdas.AllocateMemory(size); }
-
-        return (RendererTexture*)malloc(size);
+        return State.Lambdas.AllocateMemory != NULL
+            ? (RendererTexture*)State.Lambdas.AllocateMemory(size)
+            : (RendererTexture*)malloc(size);
     }
 
     // 0x600059e0
@@ -2383,8 +2383,6 @@ namespace RendererModule
     // 0x60007080
     u32 DisposeRendererTexture(RendererTexture* tex)
     {
-        if (State.Lambdas.ReleaseMemory != NULL) { return State.Lambdas.ReleaseMemory(tex); }
-
 #ifdef SUPPORT_PALETTE_TEXTURES
         if (tex->IsPalette)
         {
@@ -2392,6 +2390,8 @@ namespace RendererModule
             if (tex->PalettePixels != NULL) { free(tex->PalettePixels); }
         }
 #endif
+
+        if (State.Lambdas.ReleaseMemory != NULL) { return State.Lambdas.ReleaseMemory(tex); }
 
         free(tex);
 
