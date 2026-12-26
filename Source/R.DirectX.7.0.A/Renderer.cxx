@@ -1188,7 +1188,7 @@ namespace RendererModule
 
         if (caps.dwDevCaps & D3DDEVCAPS_SEPARATETEXTUREMEMORIES)
         {
-            ModuleDescriptor.MemorySize = ModuleDescriptor.MemorySize / caps.wMaxSimultaneousTextures;
+            ModuleDescriptor.MemorySize /= caps.wMaxSimultaneousTextures;
         }
 
         State.Device.Capabilities.IsTransformLightBufferSystemMemoryAvailable = (caps.dwDevCaps & D3DDEVCAPS_TLVERTEXSYSTEMMEMORY) != 0;
@@ -2881,14 +2881,15 @@ namespace RendererModule
 
         RendererTexture* tex = InitializeRendererTexture();
 
+        tex->Handle = 0;
         tex->Width = width;
         tex->Height = height;
-        tex->FormatIndex = State.Textures.Formats.Indexes[format];
-        tex->Bytes = PixelFormatByteCount[format];
+        tex->TextureFormat = State.Textures.Formats.Indexes[format];
+        tex->PixelSize = PixelFormatSizes[format];
         tex->Stage = MAKETEXTURESTAGEVALUE(state);
-        tex->Format = MAKETEXTUREINDEXVALUE(format);
+        tex->PixelFormat = MAKETEXTUREINDEXVALUE(format);
 
-        tex->MipMapCount = MAKETEXTUREMIPMAPVALUE(state) != 0 ? (MAKETEXTUREMIPMAPVALUE(state) + 1) : 0;
+        tex->MipMapCount = MAKETEXTUREMIPMAPVALUE(state) ? (MAKETEXTUREMIPMAPVALUE(state) + 1) : 0;
 
         tex->Is16Bit = (format == RENDERER_PIXEL_FORMAT_R5G5B5 || format == RENDERER_PIXEL_FORMAT_R4G4B4);
 
@@ -2896,17 +2897,23 @@ namespace RendererModule
         if (options != RENDERER_TEXTURE_OPTIONS_NONE)
         {
             tex->IsPalette = TRUE;
+            tex->PixelCount = tex->Width * tex->Height;
 
-            const u32 length = tex->Width * tex->Height;
+            for (u32 x = 1; x < tex->MipMapCount; x++)
+            {
+                tex->PixelCount += (tex->Width * tex->Height) >> x;
+            }
 
-            tex->PalettePixels = (u8*)malloc(length);
+            tex->PalettePixels = (u8*)malloc(tex->PixelCount);
             if (tex->PalettePixels == NULL)
             {
                 ReleaseRendererTexture(tex);
                 return NULL;
             }
 
-            tex->Pixels = (u16*)malloc(length * sizeof(u16));
+            ZeroMemory(tex->PalettePixels, tex->PixelCount);
+
+            tex->Pixels = (u16*)malloc(tex->PixelCount * sizeof(u16));
 
             if (tex->Pixels == NULL)
             {
@@ -2914,8 +2921,7 @@ namespace RendererModule
                 return NULL;
             }
 
-            ZeroMemory(tex->PalettePixels, length);
-            ZeroMemory(tex->Pixels, length * sizeof(u16));
+            ZeroMemory(tex->Pixels, tex->PixelCount * sizeof(u16));
 
             tex->Options = RENDERER_TEXTURE_OPTIONS_NONE;
         }
@@ -2953,7 +2959,7 @@ namespace RendererModule
         tex->Previous = State.Textures.Current;
         State.Textures.Current = tex;
 
-        State.Textures.Count = State.Textures.Count + 1;
+        State.Textures.Count++;
 
         return tex;
     }
@@ -2971,9 +2977,9 @@ namespace RendererModule
     // 0x6000b270
     RendererTexture* AllocateRendererTexture(const u32 size)
     {
-        if (State.Lambdas.AllocateMemory != NULL) { return (RendererTexture*)State.Lambdas.AllocateMemory(size); }
-
-        return (RendererTexture*)malloc(size);
+        return State.Lambdas.AllocateMemory != NULL
+            ? (RendererTexture*)State.Lambdas.AllocateMemory(size)
+            : (RendererTexture*)malloc(size);
     }
 
     // 0x6000c790
@@ -2986,7 +2992,8 @@ namespace RendererModule
         }
 
         DDSURFACEDESC2 desc;
-        CopyMemory(&desc, &State.Textures.Formats.Formats[tex->FormatIndex].Descriptor, sizeof(DDSURFACEDESC2));
+        CopyMemory(&desc,
+            &State.Textures.Formats.Formats[tex->TextureFormat].Descriptor, sizeof(DDSURFACEDESC2));
 
         desc.dwSize = sizeof(DDSURFACEDESC2);
 
@@ -3010,23 +3017,24 @@ namespace RendererModule
             desc.dwHeight = tex->Height;
             desc.dwWidth = tex->Width;
 
-            if (tex->Format == RENDERER_PIXEL_FORMAT_DXT1 || tex->Format == RENDERER_PIXEL_FORMAT_DXT3)
+            if (tex->PixelFormat == RENDERER_PIXEL_FORMAT_DXT1
+                || tex->PixelFormat == RENDERER_PIXEL_FORMAT_DXT3)
             {
                 ZeroMemory(&desc.ddpfPixelFormat, sizeof(DDPIXELFORMAT));
 
                 desc.ddpfPixelFormat.dwSize = sizeof(DDPIXELFORMAT);
                 desc.ddpfPixelFormat.dwFlags = DDPF_FOURCC;
 
-                if (tex->Format == RENDERER_PIXEL_FORMAT_DXT1)
+                if (tex->PixelFormat == RENDERER_PIXEL_FORMAT_DXT1)
                 {
                     desc.ddpfPixelFormat.dwFourCC = FOURCC_DXT1;
                 }
-                else if (tex->Format == RENDERER_PIXEL_FORMAT_DXT3)
+                else if (tex->PixelFormat == RENDERER_PIXEL_FORMAT_DXT3)
                 {
                     desc.ddpfPixelFormat.dwFourCC = FOURCC_DXT3;
                 }
             }
-            else if (tex->Format == RENDERER_PIXEL_FORMAT_BUMPDUDV_1)
+            else if (tex->PixelFormat == RENDERER_PIXEL_FORMAT_BUMPDUDV_1)
             {
                 ZeroMemory(&desc.ddpfPixelFormat, sizeof(DDPIXELFORMAT));
 
@@ -3037,7 +3045,7 @@ namespace RendererModule
                 desc.ddpfPixelFormat.dwGBitMask = 0xff00;
                 desc.ddpfPixelFormat.dwBBitMask = 0x00;
             }
-            else if (tex->Format == RENDERER_PIXEL_FORMAT_BUMPDUDV_2)
+            else if (tex->PixelFormat == RENDERER_PIXEL_FORMAT_BUMPDUDV_2)
             {
                 ZeroMemory(&desc.ddpfPixelFormat, sizeof(DDPIXELFORMAT));
 
@@ -3048,7 +3056,7 @@ namespace RendererModule
                 desc.ddpfPixelFormat.dwGBitMask = 0xff00;
                 desc.ddpfPixelFormat.dwBBitMask = 0xff0000;
             }
-            else if (tex->Format == RENDERER_PIXEL_FORMAT_BUMPDUDV_3)
+            else if (tex->PixelFormat == RENDERER_PIXEL_FORMAT_BUMPDUDV_3)
             {
                 ZeroMemory(&desc.ddpfPixelFormat, sizeof(DDPIXELFORMAT));
 
@@ -3103,23 +3111,24 @@ namespace RendererModule
 
             if (destination) { desc.ddsCaps.dwCaps = desc.ddsCaps.dwCaps | DDSCAPS_3DDEVICE; }
 
-            if (tex->Format == RENDERER_PIXEL_FORMAT_DXT1 || tex->Format == RENDERER_PIXEL_FORMAT_DXT3)
+            if (tex->PixelFormat == RENDERER_PIXEL_FORMAT_DXT1
+                || tex->PixelFormat == RENDERER_PIXEL_FORMAT_DXT3)
             {
                 ZeroMemory(&desc.ddpfPixelFormat, sizeof(DDPIXELFORMAT));
 
                 desc.ddpfPixelFormat.dwSize = sizeof(DDPIXELFORMAT);
                 desc.ddpfPixelFormat.dwFlags = DDPF_FOURCC;
 
-                if (tex->Format == RENDERER_PIXEL_FORMAT_DXT1)
+                if (tex->PixelFormat == RENDERER_PIXEL_FORMAT_DXT1)
                 {
                     desc.ddpfPixelFormat.dwFourCC = FOURCC_DXT1;
                 }
-                else if (tex->Format == RENDERER_PIXEL_FORMAT_DXT3)
+                else if (tex->PixelFormat == RENDERER_PIXEL_FORMAT_DXT3)
                 {
                     desc.ddpfPixelFormat.dwFourCC = FOURCC_DXT3;
                 }
             }
-            else if (tex->Format == RENDERER_PIXEL_FORMAT_BUMPDUDV_1)
+            else if (tex->PixelFormat == RENDERER_PIXEL_FORMAT_BUMPDUDV_1)
             {
                 ZeroMemory(&desc.ddpfPixelFormat, sizeof(DDPIXELFORMAT));
 
@@ -3130,7 +3139,7 @@ namespace RendererModule
                 desc.ddpfPixelFormat.dwGBitMask = 0xff00;
                 desc.ddpfPixelFormat.dwBBitMask = 0x00;
             }
-            else if (tex->Format == RENDERER_PIXEL_FORMAT_BUMPDUDV_2)
+            else if (tex->PixelFormat == RENDERER_PIXEL_FORMAT_BUMPDUDV_2)
             {
                 ZeroMemory(&desc.ddpfPixelFormat, sizeof(DDPIXELFORMAT));
 
@@ -3141,7 +3150,7 @@ namespace RendererModule
                 desc.ddpfPixelFormat.dwGBitMask = 0xff00;
                 desc.ddpfPixelFormat.dwBBitMask = 0xff0000;
             }
-            else if (tex->Format == RENDERER_PIXEL_FORMAT_BUMPDUDV_3)
+            else if (tex->PixelFormat == RENDERER_PIXEL_FORMAT_BUMPDUDV_3)
             {
                 ZeroMemory(&desc.ddpfPixelFormat, sizeof(DDPIXELFORMAT));
 
@@ -3217,7 +3226,7 @@ namespace RendererModule
                 for (u32 x = 0; x < MAX_TEXTURE_PALETTE_COLOR_COUNT; x++)
                 {
                     entries[x].peRed = 0;
-                    entries[x].peGreen = 0xff;
+                    entries[x].peGreen = 0xFF;
                     entries[x].peBlue = 0;
                     entries[x].peFlags = 0;
                 }
@@ -3265,7 +3274,8 @@ namespace RendererModule
 
             desc.dwSize = sizeof(DDSURFACEDESC2);
 
-            if (tex->Format == RENDERER_PIXEL_FORMAT_DXT1 || tex->Format == RENDERER_PIXEL_FORMAT_DXT3) { desc.dwFlags = DDSD_LINEARSIZE; }
+            if (tex->PixelFormat == RENDERER_PIXEL_FORMAT_DXT1
+                || tex->PixelFormat == RENDERER_PIXEL_FORMAT_DXT3) { desc.dwFlags = DDSD_LINEARSIZE; }
 
             if (surface->GetSurfaceDesc(&desc) != DD_OK)
             {
@@ -3501,7 +3511,6 @@ namespace RendererModule
         if (tex->IsPalette)
         {
             BOOL update = FALSE;
-
             if (palette != NULL)
             {
                 update = TRUE;
@@ -3517,19 +3526,19 @@ namespace RendererModule
             if (pixels != NULL)
             {
                 update = TRUE;
-                const u32 length = tex->Width * tex->Height;
-                CopyMemory(tex->PalettePixels, pixels, length);
+                CopyMemory(tex->PalettePixels, pixels, tex->PixelCount);
             }
 
             if (update)
             {
-                const u32 length = tex->Width * tex->Height;
-
-                for (u32 x = 0; x < length; x++)
+                for (u32 x = 0; x < tex->PixelCount; x++)
                 {
                     const u32 indx = tex->PalettePixels[x];
-
-                    if (indx != 255)
+                    if (indx == (MAX_TEXTURE_PALETTE_COLOR_COUNT - 1))
+                    {
+                        tex->Pixels[x] = 0x0000;
+                    }
+                    else
                     {
                         const u32 a = tex->PaletteEntries[indx].peFlags;
                         const u32 r = tex->PaletteEntries[indx].peRed;
@@ -3537,9 +3546,8 @@ namespace RendererModule
                         const u32 b = tex->PaletteEntries[indx].peBlue;
 
                         // 1555
-                        tex->Pixels[x] = a == 0
-                            ? 0x0000
-                            : (0x8000 | ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3));
+                        tex->Pixels[x] = a == 0x00
+                            ? 0x0000 : (0x8000 | ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3));
                     }
                 }
 
@@ -3567,7 +3575,8 @@ namespace RendererModule
         {
             tex->Descriptor.dwFlags = DDSD_LPSURFACE;
             tex->Descriptor.lpSurface =
-                (tex->Format == RENDERER_PIXEL_FORMAT_DXT1 || tex->Format == RENDERER_PIXEL_FORMAT_DXT3)
+                (tex->PixelFormat == RENDERER_PIXEL_FORMAT_DXT1
+                    || tex->PixelFormat == RENDERER_PIXEL_FORMAT_DXT3)
                 ? (void*)((addr)pixels + RENDERER_MODULE_TEXTURE_DXT_FORMAT_OFFSET) : (void*)pixels;
 
             if (tex->Surface->SetSurfaceDesc(&tex->Descriptor, 0) != DD_OK) { return FALSE; }
@@ -3622,8 +3631,9 @@ namespace RendererModule
 
         desc.dwSize = sizeof(DDSURFACEDESC2);
 
-        u32 offset = (tex->Format == RENDERER_PIXEL_FORMAT_DXT1
-            || tex->Format == RENDERER_PIXEL_FORMAT_DXT3)
+        u32 offset =
+            (tex->PixelFormat == RENDERER_PIXEL_FORMAT_DXT1
+                || tex->PixelFormat == RENDERER_PIXEL_FORMAT_DXT3)
             ? RENDERER_MODULE_TEXTURE_DXT_FORMAT_OFFSET : 0;
 
         void* allocated = NULL;
@@ -3635,13 +3645,13 @@ namespace RendererModule
             {
                 s1->GetSurfaceDesc(&desc);
 
-                if (tex->Format == RENDERER_PIXEL_FORMAT_DXT1
-                    || tex->Format == RENDERER_PIXEL_FORMAT_DXT3)
+                if (tex->PixelFormat == RENDERER_PIXEL_FORMAT_DXT1
+                    || tex->PixelFormat == RENDERER_PIXEL_FORMAT_DXT3)
                 {
-                    desc.lPitch = desc.lPitch / desc.dwHeight;
+                    desc.lPitch /= desc.dwHeight;
                 }
 
-                offset = offset + desc.dwHeight * desc.lPitch;
+                offset += desc.dwHeight * desc.lPitch;
 
                 caps.dwCaps = DDSCAPS_MIPMAP | DDSCAPS_TEXTURE;
 
@@ -3664,8 +3674,9 @@ namespace RendererModule
                 s1->GetSurfaceDesc(&tex->Descriptor);
 
                 tex->Descriptor.dwFlags = DDSD_LPSURFACE;
-                const u32 pitch = (tex->Format == RENDERER_PIXEL_FORMAT_DXT1
-                    || tex->Format == RENDERER_PIXEL_FORMAT_DXT3)
+                const u32 pitch =
+                    (tex->PixelFormat == RENDERER_PIXEL_FORMAT_DXT1
+                        || tex->PixelFormat == RENDERER_PIXEL_FORMAT_DXT3)
                     ? tex->Descriptor.lPitch
                     : (tex->Descriptor.ddpfPixelFormat.dwRGBBitCount * ((tex->Descriptor.dwWidth + 7) >> 3));
 
@@ -3702,148 +3713,6 @@ namespace RendererModule
             s1->Release();
             s2->Release();
         }
-
-        return TRUE;
-    }
-
-    // 0x6000cd50
-    BOOL UpdateRendererTexture(RendererTexture* tex, const u32* pixels, const u32* palette, const u32 x, const u32 y, const u32 width, const u32 height, const u32 stride)
-    {
-        RECT source;
-
-        source.left = x;
-        source.right = x + width;
-        source.top = y;
-        source.bottom = y + height;
-
-        RECT destination;
-
-        destination.left = 0;
-        destination.right = width;
-        destination.top = 0;
-        destination.bottom = height;
-
-#ifdef SUPPORT_PALETTE_TEXTURES
-        if (tex->IsPalette)
-        {
-            BOOL update = FALSE;
-
-            if (palette != NULL)
-            {
-                update = TRUE;
-                for (u32 x = 0; x < MAX_TEXTURE_PALETTE_COLOR_COUNT; x++)
-                {
-                    tex->PaletteEntries[x].peRed = (u8)RGBA_GETRED(palette[x]);
-                    tex->PaletteEntries[x].peGreen = (u8)RGBA_GETGREEN(palette[x]);
-                    tex->PaletteEntries[x].peBlue = (u8)RGBA_GETBLUE(palette[x]);
-                    tex->PaletteEntries[x].peFlags = (u8)RGBA_GETALPHA(palette[x]);
-                }
-            }
-
-            if (pixels != NULL)
-            {
-                update = TRUE;
-                const u32 length = tex->Width * tex->Height;
-                CopyMemory(tex->PalettePixels, pixels, length);
-            }
-
-            if (update)
-            {
-                const u32 length = tex->Width * tex->Height;
-
-                for (u32 x = 0; x < length; x++)
-                {
-                    const u32 indx = tex->PalettePixels[x];
-
-                    if (indx != 255)
-                    {
-                        const u32 a = tex->PaletteEntries[indx].peFlags;
-                        const u32 r = tex->PaletteEntries[indx].peRed;
-                        const u32 g = tex->PaletteEntries[indx].peGreen;
-                        const u32 b = tex->PaletteEntries[indx].peBlue;
-
-                        // 1555
-                        tex->Pixels[x] = a == 0
-                            ? 0x0000
-                            : (0x8000 | ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3));
-                    }
-                }
-
-                tex->Descriptor.dwFlags = DDSD_LPSURFACE;
-                tex->Descriptor.lpSurface = (void*)tex->Pixels;
-
-                if (tex->Surface->SetSurfaceDesc(&tex->Descriptor, 0) != DD_OK) { return FALSE; }
-
-                if (State.Scene.IsActive)
-                {
-                    AttemptRenderScene();
-                    EndRendererScene();
-                }
-
-                if (tex->Texture->Blt(&source, tex->Surface, &destination, DDBLT_WAIT, NULL) != DD_OK) { return FALSE; }
-            }
-
-            if (tex->MipMapCount != 0) { UpdateRendererTexture(tex, (u32*)tex->Pixels); }
-
-            return TRUE;
-        }
-#endif
-
-        if (pixels != NULL)
-        {
-            tex->Descriptor.dwFlags = DDSD_LPSURFACE;
-            tex->Descriptor.lpSurface =
-                (tex->Format == RENDERER_PIXEL_FORMAT_DXT1 || tex->Format == RENDERER_PIXEL_FORMAT_DXT3)
-                ? (void*)((addr)pixels + RENDERER_MODULE_TEXTURE_DXT_FORMAT_OFFSET) : (void*)pixels;
-
-            if (tex->Descriptor.lPitch != stride)
-            {
-                const u32 length = ALIGN(tex->Descriptor.lPitch * height);
-
-                void* allocated = _alloca(length);
-                memset(allocated, 0xff, length);
-
-                tex->Descriptor.lpSurface = (tex->Format == RENDERER_PIXEL_FORMAT_DXT1
-                    || tex->Format == RENDERER_PIXEL_FORMAT_DXT3)
-                    ? (void*)((addr)allocated + RENDERER_MODULE_TEXTURE_DXT_FORMAT_OFFSET) : allocated;
-
-                for (u32 xx = 0; xx < height; xx++)
-                {
-                    CopyMemory(allocated, (void*)((addr)pixels + (addr)(xx * stride)), stride);
-
-                    allocated = (void*)((addr)allocated + (addr)tex->Descriptor.lPitch);
-                }
-            }
-
-            if (tex->Surface->SetSurfaceDesc(&tex->Descriptor, 0) != DD_OK) { return FALSE; }
-
-            if (State.Scene.IsActive)
-            {
-                AttemptRenderScene();
-                EndRendererScene();
-            }
-
-            if (tex->Texture->Blt(&source, tex->Surface, &destination, DDBLT_WAIT, NULL) != DD_OK) { return FALSE; }
-        }
-
-        if (palette != NULL && tex->Options != RENDERER_TEXTURE_OPTIONS_NONE)
-        {
-            PALETTEENTRY entries[MAX_TEXTURE_PALETTE_COLOR_COUNT];
-
-            for (u32 x = 0; x < MAX_TEXTURE_PALETTE_COLOR_COUNT; x++)
-            {
-                entries[x].peRed = (u8)RGBA_GETRED(palette[x]);
-                entries[x].peGreen = (u8)RGBA_GETGREEN(palette[x]);
-                entries[x].peBlue = (u8)RGBA_GETBLUE(palette[x]);
-                entries[x].peFlags = 0;
-            }
-
-            if (tex->Palette->SetEntries(0, 0, tex->Colors, entries) != DD_OK) { return FALSE; }
-
-            if (tex->Texture->SetPalette(tex->Palette) != DD_OK) { return FALSE; }
-        }
-
-        if (tex->MipMapCount != 0) { UpdateRendererTexture(tex, pixels); }
 
         return TRUE;
     }

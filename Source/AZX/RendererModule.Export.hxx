@@ -69,7 +69,7 @@ namespace RendererModule
     DLLAPI u32 STDCALLAPI ReleaseTexture(Renderer::RendererTexture* tex);
     DLLAPI u32 STDCALLAPI ResetTextures(void);
     DLLAPI Renderer::RendererTexture* STDCALLAPI UpdateTexture(Renderer::RendererTexture* tex, const u32* pixels, const u32* palette);
-    DLLAPI Renderer::RendererTexture* STDCALLAPI UpdateTextureRectangle(Renderer::RendererTexture* tex, const u32* pixels, const u32* palette, const s32 x, const s32 y, const s32 width, const s32 height, const s32 size, const s32 level);
+    DLLAPI Renderer::RendererTexture* STDCALLAPI UpdateTextureRectangle(Renderer::RendererTexture* tex, const u32* pixels, const u32* palette, const s32 x, const s32 y, const s32 width, const s32 height, const s32 stride, const s32 level);
     DLLAPI u32 STDCALLAPI UnlockGameWindow(const RendererModuleWindowLock* state);
     DLLAPI u32 STDCALLAPI SelectGameWindow(const u32 indx);
     DLLAPI u32 STDCALLAPI WriteRectangle(const u32 x, const u32 y, const u32 width, const u32 height, const u32* pixels);

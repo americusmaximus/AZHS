@@ -80,7 +80,7 @@ namespace RendererModuleValues
         0, 0, 0, 0, 5, -1
     }; // TODO
 
-    u32 PixelFormatByteCount[MAX_USABLE_TEXTURE_FORMAT_COUNT] =
+    u32 PixelFormatSizes[MAX_USABLE_TEXTURE_FORMAT_COUNT] =
     {
        0, 1, 1, 2, 2, 3, 4, 2, 1, 2, 2, 2, 3, 0, 0, 0, 0, 0, 2, 3, 2, 0
     };

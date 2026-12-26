@@ -2654,11 +2654,11 @@ namespace RendererModule
     // 0x60008f60
     // a.k.a. THRASH_tupdaterect
     // NOTE: Never being called by the application.
-    DLLAPI RendererTexture* STDCALLAPI UpdateTextureRectangle(RendererTexture* tex, const u32* pixels, const u32* palette, const s32 x, const s32 y, const s32 width, const s32 height, const s32 size, const s32)
+    DLLAPI RendererTexture* STDCALLAPI UpdateTextureRectangle(RendererTexture* tex, const u32* pixels, const u32* palette, const s32 x, const s32 y, const s32 width, const s32 height, const s32 stride, const s32)
     {
-        if (tex != NULL && pixels != NULL && 0 < width && 0 < height)
+        if (tex != NULL && pixels != NULL && width > 0 && height > 0)
         {
-            return UpdateRendererTexture(tex, pixels, palette, x, y, width, height, size) ? tex : NULL;
+            return tex; // TODO NOT IMPLEMENTED
         }
 
         return NULL;
