@@ -72,5 +72,5 @@ namespace RendererModuleValues
 
     extern s32 UnknownArray06[MAX_UNKNOWN_COUNT];                               // 0x60017068 // TODO
 
-    extern u32 PixelFormatByteCount[MAX_USABLE_TEXTURE_FORMAT_COUNT];           // 0x600171c8
+    extern u32 PixelFormatSizes[MAX_USABLE_TEXTURE_FORMAT_COUNT];               // 0x600171c8
 }

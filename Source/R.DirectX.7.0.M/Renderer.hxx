@@ -90,30 +90,35 @@ inline void LOGMESSAGE(...) { }
 #define LOGMESSAGE(...) Message(RENDERER_MODULE_MESSAGE_SEVERITY_MESSAGE, __VA_ARGS__)
 #endif
 
+#if _MSC_VER <= 1200
+#define isnan _isnan
+#endif
+
 namespace Renderer
 {
     struct RendererTexture
     {
-        s32 Unk00; // TODO
-        u32 Width;
-        u32 Height;
-        u32 Format;
-        u32 Options;
-        s32 MipMapCount;
-        u32 Stage;
-        RendererTexture* Previous;
-        u32 Bytes;
-        s32 FormatIndex; // TODO
-        u32 MemoryType;
-        BOOL Is16Bit;
-        IDirectDrawSurface7* Surface;
-        IDirectDrawSurface7* Texture;
-        IDirectDrawPalette* Palette;
-        DDSURFACEDESC2 Descriptor;
-        u32 Colors;
+        DWORD Handle;                   // 0x0
+        u32 Width;                      // 0x4
+        u32 Height;                     // 0x8
+        u32 PixelFormat;                // 0xC
+        u32 Options;                    // 0x10
+        u32 MipMapCount;                // 0x14
+        u32 Stage;                      // 0x18
+        RendererTexture* Previous;      // 0x1C
+        u32 PixelSize;                  // 0x20
+        u32 TextureFormat;              // 0x24
+        u32 MemoryType;                 // 0x28
+        BOOL Is16Bit;                   // 0x2C
+        IDirectDrawSurface7* Surface;   // 0x30
+        IDirectDrawSurface7* Texture;   // 0x34
+        IDirectDrawPalette* Palette;    // 0x38
+        DDSURFACEDESC2 Descriptor;      // 0x3C
+        u32 Colors;                     // 0xB8
 
 #ifdef SUPPORT_PALETTE_TEXTURES
         BOOL IsPalette;
+        u32 PixelCount;
         PALETTEENTRY PaletteEntries[MAX_TEXTURE_PALETTE_COLOR_COUNT];
         u8* PalettePixels;
         u16* Pixels;
@@ -135,7 +140,7 @@ namespace RendererModule
 
     struct TextureStageState
     {
-        s32 Values[MAX_TEXTURE_STAGE_COUNT];
+        u32 Values[MAX_TEXTURE_STAGE_COUNT];
     };
 
     struct TextureFormat
@@ -383,6 +388,11 @@ namespace RendererModule
 
         struct
         {
+            TextureStageState States[MAX_RENDERER_SAVE_STATE_COUNT]; // 0x6007b8a0
+        } Renderer;
+
+        struct
+        {
             BOOL IsActive; // 0x6001822c
         } Scene;
 
@@ -420,8 +430,6 @@ namespace RendererModule
 
             TextureStage Stages[MAX_TEXTURE_STAGE_COUNT]; // 0x6005a940
 
-            TextureStageState StageStates[MAX_RENDERER_SAVE_STATE_COUNT]; // 0x6007b8a0
-
             struct
             {
                 u32 Count;      // 0x6005a840
@@ -431,7 +439,7 @@ namespace RendererModule
 
                 struct
                 {
-                    u32 Count; // 0x600186e8
+                    u32 Count;  // 0x600186e8
 
                     u32 Formats[MAX_TEXTURE_DEPTH_FORMAT_COUNT];    // 0x6007b840
                 } Depth;
@@ -490,7 +498,6 @@ namespace RendererModule
     BOOL SelectRendererTextureStage(const u32 stage, const D3DTEXTURESTAGESTATETYPE type, const DWORD value);
     BOOL UpdateRendererTexture(Renderer::RendererTexture* tex, const u32* pixels);
     BOOL UpdateRendererTexture(Renderer::RendererTexture* tex, const u32* pixels, const u32* palette);
-    BOOL UpdateRendererTexture(Renderer::RendererTexture* tex, const u32* pixels, const u32* palette, const u32 x, const u32 y, const u32 width, const u32 height, const u32 stride);
     const char* AcquireRendererMessage(const HRESULT code);
     const char* AcquireRendererMessageDescription(const HRESULT code);
     HRESULT CALLBACK EnumerateDirectDrawAcceleratedDevices(LPSTR description, LPSTR name, LPD3DDEVICEDESC7 desc, LPVOID context);
