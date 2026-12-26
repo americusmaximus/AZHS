@@ -1607,7 +1607,7 @@ namespace RendererModule
     // a.k.a. THRASH_talloc
     DLLAPI RendererTexture* STDCALLAPI AllocateTexture(const u32 width, const u32 height, const u32 format, const u32 options, const u32 state)
     {
-        State.Textures.Count = State.Textures.Count + 1;
+        State.Textures.Count++;
 
         if (State.Textures.Illegal) { return NULL; }
 
@@ -1615,9 +1615,8 @@ namespace RendererModule
 
         tex->Width = width;
         tex->Height = height;
-
-        tex->Bytes = PixelFormatByteCount[format];
         tex->FormatIndex = State.Textures.Formats.Indexes[format];
+        tex->PixelSize = PixelFormatSizes[format];
         tex->Format = format;
 
         tex->Stage = 0;
@@ -1625,18 +1624,18 @@ namespace RendererModule
 
         if (state & 0x80000000) // Check if the first bit is non-zero.
         {
-            if ((state & 0xffff0000) == 0) // TODO
+            if (!(state & RENDERER_MODULE_SELECT_STATE_STAGE_MASK) == 0)
             {
                 tex->Stage = 0;
             }
-            else if ((state & 0xffff0000) == 0x10000) // TODO
+            else if ((state & RENDERER_MODULE_SELECT_STATE_STAGE_MASK) == 0x10000) // TODO
             {
                 tex->Stage = 1;
             }
 
-            if (state & 0xffff)
+            if (state & RENDERER_MODULE_SELECT_STATE_MASK)
             {
-                tex->MipMapCount = (state & 0xffff) + 1; // TODO
+                tex->MipMapCount = (state & RENDERER_MODULE_SELECT_STATE_MASK) + 1;
             }
         }
 
@@ -1646,17 +1645,18 @@ namespace RendererModule
         if (options != RENDERER_TEXTURE_OPTIONS_NONE)
         {
             tex->IsPalette = TRUE;
+            tex->PixelCount = tex->Width * tex->Height;
 
-            const u32 length = tex->Width * tex->Height;
-
-            tex->PalettePixels = (u8*)malloc(length);
+            tex->PalettePixels = (u8*)malloc(tex->PixelCount);
             if (tex->PalettePixels == NULL)
             {
                 ReleaseRendererTexture(tex);
                 return NULL;
             }
 
-            tex->Pixels = (u16*)malloc(length * sizeof(u16));
+            ZeroMemory(tex->PalettePixels, tex->PixelCount);
+
+            tex->Pixels = (u16*)malloc(tex->PixelCount * sizeof(u16));
 
             if (tex->Pixels == NULL)
             {
@@ -1664,8 +1664,7 @@ namespace RendererModule
                 return NULL;
             }
 
-            ZeroMemory(tex->PalettePixels, length);
-            ZeroMemory(tex->Pixels, length * sizeof(u16));
+            ZeroMemory(tex->Pixels, tex->PixelCount * sizeof(u16));
 
             tex->Options = RENDERER_TEXTURE_OPTIONS_NONE;
         }
