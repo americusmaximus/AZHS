@@ -1647,6 +1647,11 @@ namespace RendererModule
             tex->IsPalette = TRUE;
             tex->PixelCount = tex->Width * tex->Height;
 
+            for (u32 x = 1; x < tex->MipMapCount; x++)
+            {
+                tex->PixelCount += (tex->Width * tex->Height) >> x;
+            }
+
             tex->PalettePixels = (u8*)malloc(tex->PixelCount);
             if (tex->PalettePixels == NULL)
             {
