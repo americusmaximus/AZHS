@@ -2790,7 +2790,7 @@ namespace RendererModule
                 tex->Surface2->Blt(NULL, tex->Surface1, NULL, DDBLT_WAIT, NULL);
             }
 
-            if (tex->MipMapCount != 0) { UpdateRendererTexture(tex, pixels); }
+            if (tex->MipMapCount != 0) { UpdateRendererTexture(tex, (u32*)tex->Pixels); }
 
             return TRUE;
         }
