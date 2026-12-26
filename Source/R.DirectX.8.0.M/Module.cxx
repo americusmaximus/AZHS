@@ -1,5 +1,5 @@
 /*
-Copyright (c) 2023 - 2024 Americus Maximus
+Copyright (c) 2023 - 2026 Americus Maximus
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -20,10 +20,13 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
 
+#include "Graphics.Basic.hxx"
+#include "Mathematics.Basic.hxx"
 #include "Module.hxx"
 #include "RendererValues.hxx"
 #include "Settings.hxx"
 
+using namespace Mathematics;
 using namespace Renderer;
 using namespace RendererModuleValues;
 using namespace Settings;
@@ -55,7 +58,7 @@ namespace RendererModule
         ModuleDescriptor.ClipAlign = 0;
         ModuleDescriptor.DXV = RENDERER_MODULE_VERSION_DX8;
         ModuleDescriptor.Author = RENDERER_MODULE_AUTHOR;
-        ModuleDescriptor.ActiveTextureFormatStatesCount = MAX_USABLE_TEXTURE_FORMAT_COUNT;
+        ModuleDescriptor.ActiveTextureFormatStatesCount = MAX_TEXTURE_FORMAT_COUNT;
         ModuleDescriptor.TextureFormatStates = RendererTextureFormatStates;
         ModuleDescriptor.ActiveUnknownValuesCount = MAX_ACTIVE_UNKNOWN_COUNT;
         ModuleDescriptor.UnknownValues = UnknownArray06;
@@ -88,7 +91,6 @@ namespace RendererModule
 
     // 0x60001630
     // a.k.a. THRASH_createwindow
-    // NOTE: Never being called by the application.
     DLLAPI u32 STDCALLAPI CreateGameWindow(const u32 width, const u32 height, const u32 format, const u32 options)
     {
         // TODO NOT IMPLEMENTED
@@ -98,7 +100,6 @@ namespace RendererModule
 
     // 0x60001840
     // a.k.a. THRASH_destroywindow
-    // NOTE: Never being called by the application.
     DLLAPI u32 STDCALLAPI DestroyGameWindow(const u32 indx)
     {
         // TODO NOT IMPLEMENTED
@@ -273,9 +274,7 @@ namespace RendererModule
         }
 
         AcquireRendererDeviceCount();
-
         AcquireRendererDeviceFormats();
-
         InitializeTextureStateStates();
 
         if (State.Lambdas.Lambdas.Execute != NULL)
