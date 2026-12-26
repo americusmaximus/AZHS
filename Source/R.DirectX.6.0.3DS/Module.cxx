@@ -1155,9 +1155,8 @@ namespace RendererModule
 
         tex->Width = width;
         tex->Height = height;
-
-        tex->Bytes = PixelFormatByteCount[format];
         tex->FormatIndex = State.Textures.Formats.Indexes[format];
+        tex->PixelSize = PixelFormatSizes[format];
         tex->Format = format;
 
         tex->MipMapCount = 1;
@@ -1168,17 +1167,18 @@ namespace RendererModule
         if (options != RENDERER_TEXTURE_OPTIONS_NONE)
         {
             tex->IsPalette = TRUE;
+            tex->PixelCount = tex->Width * tex->Height;
 
-            const u32 length = tex->Width * tex->Height;
-
-            tex->PalettePixels = (u8*)malloc(length);
+            tex->PalettePixels = (u8*)malloc(tex->PixelCount);
             if (tex->PalettePixels == NULL)
             {
                 ReleaseRendererTexture(tex);
                 return NULL;
             }
 
-            tex->Pixels = (u16*)malloc(length * sizeof(u16));
+            ZeroMemory(tex->PalettePixels, tex->PixelCount);
+
+            tex->Pixels = (u16*)malloc(tex->PixelCount * sizeof(u16));
 
             if (tex->Pixels == NULL)
             {
@@ -1186,8 +1186,7 @@ namespace RendererModule
                 return NULL;
             }
 
-            ZeroMemory(tex->PalettePixels, length);
-            ZeroMemory(tex->Pixels, length * sizeof(u16));
+            ZeroMemory(tex->Pixels, tex->PixelCount * sizeof(u16));
 
             tex->Options = RENDERER_TEXTURE_OPTIONS_NONE;
         }
