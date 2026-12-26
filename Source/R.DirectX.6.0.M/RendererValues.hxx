@@ -60,7 +60,7 @@ namespace RendererModuleValues
 
     extern s32 UnknownArray06[MAX_UNKNOWN_COUNT];                               // 0x60019068 // TODO
 
-    extern u32 PixelFormatByteCount[MAX_USABLE_TEXTURE_FORMAT_COUNT];           // 0x600190dc
+    extern u32 PixelFormatSizes[MAX_USABLE_TEXTURE_FORMAT_COUNT];               // 0x600190dc
 
     extern RendererModule::RendererModuleDescriptor2 ModuleDescriptor;          // 0x6004ece0
     extern RendererModule::RendererModuleDescriptorDeviceCapabilities ModuleDescriptorDeviceCapabilities[MAX_DEVICE_CAPABILITIES_COUNT]; // 0x60052000

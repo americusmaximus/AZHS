@@ -2453,7 +2453,7 @@ namespace RendererModule
                 for (u32 x = 0; x < MAX_TEXTURE_PALETTE_COLOR_COUNT; x++)
                 {
                     entries[x].peRed = 0;
-                    entries[x].peGreen = 0xff;
+                    entries[x].peGreen = 0xFF;
                     entries[x].peBlue = 0;
                     entries[x].peFlags = 0;
                 }
@@ -2491,7 +2491,7 @@ namespace RendererModule
                 for (u32 x = 0; x < MAX_TEXTURE_PALETTE_COLOR_COUNT; x++)
                 {
                     entries[x].peRed = 0;
-                    entries[x].peGreen = 0xff;
+                    entries[x].peGreen = 0xFF;
                     entries[x].peBlue = 0;
                     entries[x].peFlags = 0;
                 }
@@ -2631,7 +2631,6 @@ namespace RendererModule
         if (tex->IsPalette)
         {
             BOOL update = FALSE;
-
             if (palette != NULL)
             {
                 update = TRUE;
@@ -2647,19 +2646,19 @@ namespace RendererModule
             if (pixels != NULL)
             {
                 update = TRUE;
-                const u32 length = tex->Width * tex->Height;
-                CopyMemory(tex->PalettePixels, pixels, length);
+                CopyMemory(tex->PalettePixels, pixels, tex->PixelCount);
             }
 
             if (update)
             {
-                const u32 length = tex->Width * tex->Height;
-
-                for (u32 x = 0; x < length; x++)
+                for (u32 x = 0; x < tex->PixelCount; x++)
                 {
                     const u32 indx = tex->PalettePixels[x];
-
-                    if (indx != 255)
+                    if (indx == (MAX_TEXTURE_PALETTE_COLOR_COUNT - 1))
+                    {
+                        tex->Pixels[x] = 0x0000;
+                    }
+                    else
                     {
                         const u32 a = tex->PaletteEntries[indx].peFlags;
                         const u32 r = tex->PaletteEntries[indx].peRed;
@@ -2667,9 +2666,8 @@ namespace RendererModule
                         const u32 b = tex->PaletteEntries[indx].peBlue;
 
                         // 1555
-                        tex->Pixels[x] = a == 0
-                            ? 0x0000
-                            : (0x8000 | ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3));
+                        tex->Pixels[x] = a == 0x00
+                            ? 0x0000 : (0x8000 | ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3));
                     }
                 }
 
@@ -2683,7 +2681,7 @@ namespace RendererModule
                 tex->Surface2->Blt(NULL, tex->Surface1, NULL, DDBLT_WAIT, NULL);
             }
 
-            if (tex->MipMapCount != 0) { UpdateRendererTexture(tex, pixels); }
+            if (tex->MipMapCount != 0) { UpdateRendererTexture(tex, (u32*)tex->Pixels); }
 
             return TRUE;
         }

@@ -80,7 +80,7 @@ namespace Renderer
     {
         u32 Width;
         u32 Height;
-        u32 Bytes;
+        u32 PixelSize;
         s32 FormatIndex;
         u32 Format;
         u32 Options;
@@ -99,6 +99,7 @@ namespace Renderer
 
 #ifdef SUPPORT_PALETTE_TEXTURES
         BOOL IsPalette;
+        u32 PixelCount;
         PALETTEENTRY PaletteEntries[MAX_TEXTURE_PALETTE_COLOR_COUNT];
         u8* PalettePixels;
         u16* Pixels;
