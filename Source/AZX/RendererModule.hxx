@@ -22,7 +22,6 @@ SOFTWARE.
 
 #pragma once
 
-#include "RendererModule.Basic.hxx"
 #include "RendererModule.Import.hxx"
 
 namespace RendererModule

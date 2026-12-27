@@ -111,12 +111,14 @@
     <IntDir>$(SolutionDir)Obj\x64\$(Configuration)\$(ProjectName)\</IntDir>
     <IncludePath>$(VC_IncludePath);$(WindowsSDK_IncludePath);..\AZX;..\..\SDK\DX80\Include</IncludePath>
     <TargetName>$(ProjectName).x64</TargetName>
+    <LibraryPath>$(VC_LibraryPath_x64);$(WindowsSDK_LibraryPath_x64);..\..\SDK\DX80\Lib</LibraryPath>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <OutDir>$(SolutionDir)Bin\x64\$(Configuration)\</OutDir>
     <IntDir>$(SolutionDir)Obj\x64\$(Configuration)\$(ProjectName)\</IntDir>
     <IncludePath>$(VC_IncludePath);$(WindowsSDK_IncludePath);..\AZX;..\..\SDK\DX80\Include</IncludePath>
     <TargetName>$(ProjectName).x64</TargetName>
+    <LibraryPath>$(VC_LibraryPath_x64);$(WindowsSDK_LibraryPath_x64);..\..\SDK\DX80\Lib</LibraryPath>
   </PropertyGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
     <ClCompile>
@@ -140,8 +142,9 @@
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <ModuleDefinitionFile>Renderer.Module.Watcom.def</ModuleDefinitionFile>
-      <AdditionalDependencies>%(AdditionalDependencies);dxguid.lib;d3d8.lib</AdditionalDependencies>
+      <AdditionalDependencies>%(AdditionalDependencies);dxguid.lib;d3d8.lib;d3dx8.lib;</AdditionalDependencies>
       <ImageHasSafeExceptionHandlers>false</ImageHasSafeExceptionHandlers>
+      <IgnoreSpecificDefaultLibraries>libci.lib</IgnoreSpecificDefaultLibraries>
     </Link>
     <PostBuildEvent>
       <Command>$(SolutionDir)Bin\x86\$(Configuration)\watcom.x86.exe $(SolutionDir)Bin\x86\$(Configuration)\$(ProjectName).x86.dll</Command>
@@ -171,8 +174,9 @@
       <OptimizeReferences>true</OptimizeReferences>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <ModuleDefinitionFile>Renderer.Module.Watcom.def</ModuleDefinitionFile>
-      <AdditionalDependencies>%(AdditionalDependencies);dxguid.lib;d3d8.lib</AdditionalDependencies>
+      <AdditionalDependencies>%(AdditionalDependencies);dxguid.lib;d3d8.lib;d3dx8.lib;</AdditionalDependencies>
       <ImageHasSafeExceptionHandlers>false</ImageHasSafeExceptionHandlers>
+      <IgnoreSpecificDefaultLibraries>libci.lib</IgnoreSpecificDefaultLibraries>
     </Link>
     <PostBuildEvent>
       <Command>$(SolutionDir)Bin\x86\$(Configuration)\watcom.x86.exe $(SolutionDir)Bin\x86\$(Configuration)\$(ProjectName).x86.dll</Command>
@@ -200,8 +204,9 @@
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <ModuleDefinitionFile>Renderer.Module.MSVC.def</ModuleDefinitionFile>
-      <AdditionalDependencies>%(AdditionalDependencies);dxguid.lib;d3d8.lib</AdditionalDependencies>
+      <AdditionalDependencies>%(AdditionalDependencies);dxguid.lib;d3d8.lib;d3dx8.dll;</AdditionalDependencies>
       <ImageHasSafeExceptionHandlers>false</ImageHasSafeExceptionHandlers>
+      <IgnoreSpecificDefaultLibraries>libci.lib</IgnoreSpecificDefaultLibraries>
     </Link>
     <PostBuildEvent>
       <Command>$(SolutionDir)Bin\x64\$(Configuration)\watcom.x64.exe $(SolutionDir)Bin\x64\$(Configuration)\$(ProjectName).x64.dll</Command>
@@ -230,8 +235,9 @@
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <ModuleDefinitionFile>Renderer.Module.MSVC.def</ModuleDefinitionFile>
-      <AdditionalDependencies>%(AdditionalDependencies);dxguid.lib;d3d8.lib</AdditionalDependencies>
+      <AdditionalDependencies>%(AdditionalDependencies);dxguid.lib;d3d8.lib;d3dx8.dll;</AdditionalDependencies>
       <ImageHasSafeExceptionHandlers>false</ImageHasSafeExceptionHandlers>
+      <IgnoreSpecificDefaultLibraries>libci.lib</IgnoreSpecificDefaultLibraries>
     </Link>
     <PostBuildEvent>
       <Command>$(SolutionDir)Bin\x64\$(Configuration)\watcom.x64.exe $(SolutionDir)Bin\x64\$(Configuration)\$(ProjectName).x64.dll</Command>

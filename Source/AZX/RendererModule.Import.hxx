@@ -1,5 +1,5 @@
 /*
-Copyright (c) 2023 Americus Maximus
+Copyright (c) 2023 - 2025 Americus Maximus
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -42,6 +42,7 @@ SOFTWARE.
 #define RENDERER_MODULE_DRAW_TRIANGLE_MESH_NAME "_THRASH_drawtrimesh@12"
 #define RENDERER_MODULE_DRAW_TRIANGLE_STRIP_NAME "_THRASH_drawtristrip@8"
 #define RENDERER_MODULE_FLUSH_GAME_WINDOW_NAME "_THRASH_flushwindow@0"
+#define RENDERER_MODULE_IDLE_NAME "_THRASH_idle@0"
 #define RENDERER_MODULE_INIT_NAME "_THRASH_init@0"
 #define RENDERER_MODULE_IS_NAME "_THRASH_is@0"
 #define RENDERER_MODULE_LOCK_GAME_WINDOW_NAME "_THRASH_lockwindow@0"
@@ -76,6 +77,7 @@ SOFTWARE.
 #define RENDERER_MODULE_DRAW_TRIANGLE_MESH_NAME "_THRASH_drawtrimesh"
 #define RENDERER_MODULE_DRAW_TRIANGLE_STRIP_NAME "_THRASH_drawtristrip"
 #define RENDERER_MODULE_FLUSH_GAME_WINDOW_NAME "_THRASH_flushwindow"
+#define RENDERER_MODULE_IDLE_NAME "_THRASH_idle"
 #define RENDERER_MODULE_INIT_NAME "_THRASH_init"
 #define RENDERER_MODULE_IS_NAME "_THRASH_is"
 #define RENDERER_MODULE_LOCK_GAME_WINDOW_NAME "_THRASH_lockwindow"
