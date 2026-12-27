@@ -99,7 +99,7 @@ namespace RendererModule
         vp.Width = x1 - x0;
         vp.Height = y1 - y0;
         vp.MinZ = 0.0f;
-        vp.MaxZ = 1.0f;
+        vp.MaxZ = 0.99998474f;
 
         const HRESULT result = State.DX.Device->SetViewport(&vp);
 
@@ -1094,9 +1094,7 @@ namespace RendererModule
         case RENDERER_MODULE_STATE_NONE:
         case RENDERER_MODULE_STATE_49:
         case RENDERER_MODULE_STATE_50:
-        case RENDERER_MODULE_STATE_51:
-        case RENDERER_MODULE_STATE_SELECT_VERTEX_MIN_DEPTH:
-        case RENDERER_MODULE_STATE_SELECT_VERTEX_MAX_DEPTH: { return RENDERER_MODULE_FAILURE; }
+        case RENDERER_MODULE_STATE_51: { return RENDERER_MODULE_FAILURE; }
         case RENDERER_MODULE_STATE_SELECT_TEXTURE:
         {
             SelectTexture((RendererTexture*)value);
@@ -1352,22 +1350,13 @@ namespace RendererModule
         }
         case RENDERER_MODULE_STATE_SELECT_FOG_DENSITY:
         {
-            const f32 density = *(f32*)&value;
-
-            // NOTE: 0xfffff000 takes the high part of the float.
-            const BOOL indivisible = (density == 0.0f || (((u32)value) & 0xfffff000) != 0);
-
-            RendererFogDensity = indivisible ? density : (1.0f / density);
-
-            SelectRendererState(D3DRS_FOGDENSITY, *(DWORD*)&RendererFogDensity);
+            State.Settings.FogDensity = *(f32*)&value;
 
             result = RENDERER_MODULE_SUCCESS; break;
         }
         case RENDERER_MODULE_STATE_SELECT_FOG_COLOR:
         {
             RendererFogColor = ((u32)value) & RENDERER_MODULE_FOG_COLOR_MASK;
-
-            SelectRendererState(D3DRS_FOGCOLOR, RendererFogColor);
 
             result = RENDERER_MODULE_SUCCESS; break;
         }
@@ -1397,68 +1386,51 @@ namespace RendererModule
         case RENDERER_MODULE_STATE_SELECT_FOG_ALPHAS:
         case RENDERER_MODULE_STATE_SELECT_FOG_ALPHAS_ALTERNATIVE:
         {
-            if (!State.Device.Capabilities.IsWFogAvailable) { return RENDERER_MODULE_FAILURE; }
-
             if (value != NULL) { SelectRendererFogAlphas((u8*)value, RendererFogAlphas); }
 
-            SelectRendererState(D3DRS_FOGTABLEMODE, D3DFOG_NONE);
-
-            RendererFogState = RENDERER_MODULE_FOG_ACTIVE_ALPHAS;
+            State.Settings.IsFogActive = TRUE;
 
             result = RENDERER_MODULE_SUCCESS; break;
         }
         case RENDERER_MODULE_STATE_SELECT_FOG_STATE:
         {
-            if (!State.Device.Capabilities.IsWFogAvailable) { RENDERER_MODULE_FAILURE; }
-
             switch ((u32)value)
             {
             case RENDERER_MODULE_FOG_INACTIVE:
             {
-                SelectRendererState(D3DRS_FOGENABLE, FALSE);
-
                 State.Settings.IsFogStateActive = FALSE;
+
+                SelectRendererState(D3DRS_FOGENABLE, FALSE);
+                SelectRendererState(D3DRS_FOGTABLEMODE, D3DFOG_NONE);
 
                 break;
             }
             case RENDERER_MODULE_FOG_ACTIVE:
             {
-                SelectRendererState(D3DRS_FOGENABLE, TRUE);
-
                 State.Settings.IsFogStateActive = TRUE;
+
+                SelectRendererState(D3DRS_FOGENABLE, FALSE);
+                SelectRendererState(D3DRS_FOGTABLEMODE, D3DFOG_NONE);
 
                 break;
             }
             case RENDERER_MODULE_FOG_ACTIVE_LINEAR:
             {
-                SelectRendererState(D3DRS_FOGSTART, *(DWORD*)&RendererFogStart);
-                SelectRendererState(D3DRS_FOGEND, *(DWORD*)&RendererFogEnd);
-                SelectRendererState(D3DRS_FOGTABLEMODE, D3DFOG_LINEAR);
-                SelectRendererState(D3DRS_FOGVERTEXMODE, D3DFOG_NONE);
-                SelectRendererState(D3DRS_FOGCOLOR, RendererFogColor);
-
+                State.Settings.IsFogActive = FALSE;
                 RendererFogState = RENDERER_MODULE_FOG_ACTIVE_LINEAR;
 
                 break;
             }
             case RENDERER_MODULE_FOG_ACTIVE_EXP:
             {
-                SelectRendererState(D3DRS_FOGDENSITY, *(DWORD*)&RendererFogDensity);
-                SelectRendererState(D3DRS_FOGTABLEMODE, D3DFOG_EXP);
-                SelectRendererState(D3DRS_FOGVERTEXMODE, D3DFOG_NONE);
-                SelectRendererState(D3DRS_FOGCOLOR, RendererFogColor);
-
+                State.Settings.IsFogActive = FALSE;
                 RendererFogState = RENDERER_MODULE_FOG_ACTIVE_EXP;
 
                 break;
             }
             case RENDERER_MODULE_FOG_ACTIVE_EXP2:
             {
-                SelectRendererState(D3DRS_FOGDENSITY, *(DWORD*)&RendererFogDensity);
-                SelectRendererState(D3DRS_FOGTABLEMODE, D3DFOG_EXP2);
-                SelectRendererState(D3DRS_FOGVERTEXMODE, D3DFOG_NONE);
-                SelectRendererState(D3DRS_FOGCOLOR, RendererFogColor);
-
+                State.Settings.IsFogActive = FALSE;
                 RendererFogState = RENDERER_MODULE_FOG_ACTIVE_EXP2;
 
                 break;
@@ -1470,17 +1442,13 @@ namespace RendererModule
         }
         case RENDERER_MODULE_STATE_SELECT_FOG_START:
         {
-            RendererFogStart = *(f32*)&value;
-
-            SelectRendererState(D3DRS_FOGSTART, *(DWORD*)&RendererFogStart);
+            State.Settings.FogStart = *(f32*)&value;
 
             result = RENDERER_MODULE_SUCCESS; break;
         }
         case RENDERER_MODULE_STATE_SELECT_FOG_END:
         {
             RendererFogEnd = *(f32*)&value;
-
-            SelectRendererState(D3DRS_FOGEND, *(DWORD*)&RendererFogEnd);
 
             result = RENDERER_MODULE_SUCCESS; break;
         }
@@ -2187,6 +2155,18 @@ namespace RendererModule
             }
             default: { return RENDERER_MODULE_FAILURE; }
             }
+
+            result = RENDERER_MODULE_SUCCESS; break;
+        }
+        case RENDERER_MODULE_STATE_SELECT_VERTEX_MIN_DEPTH:
+        {
+            RendererMinVertexDepth = *(f32*)&value;
+
+            result = RENDERER_MODULE_SUCCESS; break;
+        }
+        case RENDERER_MODULE_STATE_SELECT_VERTEX_MAX_DEPTH:
+        {
+            RendererMaxVertexDepth = *(f32*)&value;
 
             result = RENDERER_MODULE_SUCCESS; break;
         }

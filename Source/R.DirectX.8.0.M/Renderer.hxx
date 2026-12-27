@@ -30,6 +30,8 @@ SOFTWARE.
 #define DEFAULT_FOG_COLOR                           0x00FFFFFF
 #define DEFAULT_FOG_END                             (1.0f)
 #define DEFAULT_TEXTURE_PALETTE_VALUE               0
+#define DEFAULT_VERTEX_MAX_DEPTH                    (65535.0f)
+#define DEFAULT_VERTEX_MIN_DEPTH                    (1.0f)
 #define ENVIRONMENT_SECTION_NAME                    "DX8"
 #define INVALID_TEXTURE_PALETTE_INDEX               U32_MAX
 #define INVALID_TEXTURE_PALETTE_VALUE               0xFFFF
@@ -286,6 +288,9 @@ namespace RendererModule
             BOOL IsWindowMode;                              // 0x6001ed50
 
             BOOL IsFogStateActive;                          // 0x6001edd0
+            BOOL IsFogActive;                               // 0x6001edd4
+            f32 FogStart;                                   // 0x6001edd8
+            f32 FogDensity;                                 // 0x6001eddc
 
             u32 Cull;                                       // 0x6001ef04
         } Settings;

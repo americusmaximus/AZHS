@@ -28,6 +28,8 @@ SOFTWARE.
 #include <math.h>
 #include <stdio.h>
 
+#define EULER_EXPONENT 2.7182818285f
+
 #define MAX_MESSAGE_BUFFER_LENGTH 512
 
 #define MAX_SETTINGS_BUFFER_LENGTH 80
@@ -296,16 +298,73 @@ namespace RendererModule
     // 0x60001ff0
     void UpdateVertex(RTLVX* vertex)
     {
-        vertex->XYZ.X = vertex->XYZ.X - 0.5f;
-        vertex->XYZ.Y = vertex->XYZ.Y - 0.5f;
+        if (vertex == NULL) { return; }
 
-        if (RendererShadeMode == RENDERER_MODULE_SHADE_FLAT) { vertex->Color = GRAPCHICS_COLOR_WHITE; }
-
-        if (State.Settings.IsFogStateActive && RendererFogState == RENDERER_MODULE_FOG_ACTIVE_ALPHAS)
+        if (RendererShadeMode == RENDERER_MODULE_SHADE_FLAT)
         {
-            const s32 indx = (s32)roundf(((1.0f / vertex->RHW) / 65535.0f) * 255.0f);
+            vertex->Color = GRAPCHICS_COLOR_WHITE;
 
-            vertex->Specular = RendererFogAlphas[Min(Max(0, indx), 255)] << 24;
+            return;
+        }
+
+        if (State.Settings.IsFogStateActive)
+        {
+            f32 alpha = 0.0f;
+            const f32 value = RendererMinVertexDepth == RendererMaxVertexDepth
+                ? vertex->RHW
+                : ((1.0f / vertex->RHW - RendererMinVertexDepth)
+                    / (RendererMaxVertexDepth - RendererMinVertexDepth));
+
+            if (State.Settings.IsFogActive)
+            {
+                alpha = RendererFogAlphas[(u32)(value * 255.0f)] * (1.0f / 255.0f);
+            }
+            else
+            {
+                switch (RendererFogState)
+                {
+                case RENDERER_MODULE_FOG_ACTIVE_LINEAR:
+                {
+                    alpha = 1.0f;
+                    if (State.Settings.FogStart != RendererFogEnd && State.Settings.FogStart <= value)
+                    {
+                        alpha = value <= RendererFogEnd
+                            ? ((RendererFogEnd - value) / (RendererFogEnd - State.Settings.FogStart))
+                            : 0.0f;
+                    }
+
+                    break;
+                }
+                case RENDERER_MODULE_FOG_ACTIVE_EXP:
+                {
+                    alpha = 1.0f / powf(EULER_EXPONENT, value * State.Settings.FogDensity);
+
+                    break;
+                }
+                case RENDERER_MODULE_FOG_ACTIVE_EXP2:
+                {
+                    alpha = 1.0f / powf(powf(EULER_EXPONENT, value * State.Settings.FogDensity), 2.0f);
+
+                    break;
+                }
+                default: { return; }
+                }
+            }
+
+            const s32 fr = (s32)((RendererFogColor >> 16) & 0xFF);
+            const s32 fg = (s32)((RendererFogColor >> 8) & 0xFF);
+            const s32 fb = (s32)((RendererFogColor >> 0) & 0xFF);
+
+            const u32 va = (vertex->Color >> 24) & 0xFF;
+            const s32 vr = (s32)((vertex->Color >> 16) & 0xFF);
+            const s32 vg = (s32)((vertex->Color >> 8) & 0xFF);
+            const s32 vb = (s32)((vertex->Color >> 0) & 0xFF);
+
+            const u32 rr = (u32)(((s32)(alpha * (f32)(vr - fr)) + fr) & 0xFF);
+            const u32 rg = (u32)(((s32)(alpha * (f32)(vg - fg)) + fg) & 0xFF);
+            const u32 rb = (u32)(((s32)(alpha * (f32)(vb - fb)) + fb) & 0xFF);
+
+            vertex->Color = (va << 24) | (rr << 16) | (rg << 8) | rb;
         }
     }
 
@@ -908,7 +967,7 @@ namespace RendererModule
     // 0x60004800
     void InitializeRendererState(void)
     {
-        SelectRendererTransforms(1.0f, 65535.0f);
+        if (State.Device.SubType != 21) { SelectRendererTransforms(1.0f, 65535.0f); }
 
         State.DX.Device->SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
         State.DX.Device->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
@@ -965,7 +1024,7 @@ namespace RendererModule
                 (value == NULL || atoi(value) == 0) ? D3DFILL_SOLID : D3DFILL_WIREFRAME);
         }
 
-        State.DX.Device->SetRenderState(D3DRS_DITHERENABLE, FALSE);
+        State.DX.Device->SetRenderState(D3DRS_DITHERENABLE, FALSE); // ORIGINAL: TRUE
         State.DX.Device->SetRenderState(D3DRS_SPECULARENABLE, FALSE);
         State.DX.Device->SetRenderState(D3DRS_FOGENABLE, FALSE);
         State.DX.Device->SetRenderState(D3DRS_FOGCOLOR, 0x00ffffff);
@@ -978,7 +1037,7 @@ namespace RendererModule
         }
 
         {
-            const f32 value = 1.0f;
+            const f32 value = 1.0f; // ORIGINAL: 0x00000001
             State.DX.Device->SetRenderState(D3DRS_FOGEND, *(DWORD*)(&value));
         }
 
@@ -1725,7 +1784,7 @@ namespace RendererModule
         SelectState(RENDERER_MODULE_STATE_SELECT_CHROMATIC_COLOR,
             (void*)AcquireSettingsValue(0x00000000, section, "CHROMACOLOUR"));
         SelectState(RENDERER_MODULE_STATE_SELECT_DITHER_STATE,
-            (void*)AcquireSettingsValue(RENDERER_MODULE_DITHER_INACTIVE, section, "DITHER"));
+            (void*)AcquireSettingsValue(RENDERER_MODULE_DITHER_INACTIVE, section, "DITHER")); // ORIGINAL: ACTIVE
         SelectState(RENDERER_MODULE_STATE_SELECT_FOG_ALPHAS, NULL);
         SelectState(RENDERER_MODULE_STATE_SELECT_FOG_STATE,
             (void*)AcquireSettingsValue(RENDERER_MODULE_FOG_INACTIVE, section, "FOGMODE"));

@@ -36,9 +36,9 @@ namespace RendererModuleValues
     extern f32 RendererClearDepth;                                              // 0x6001c088
     extern u32 RendererFogState;                                                // 0x6001c08c
     extern u32 RendererFogColor;                                                // 0x6001c090
-    extern f32 RendererFogDensity;                                              // 0x6001c094
-    extern f32 RendererFogStart;                                                // 0x6001c098
-    extern f32 RendererFogEnd;                                                  // 0x6001c09c
+    extern f32 RendererFogEnd;                                                  // 0x6001c094
+    extern f32 RendererMinVertexDepth;                                          // 0x6001c098
+    extern f32 RendererMaxVertexDepth;                                          // 0x6001c09c
     extern D3DCMPFUNC RendererDepthFunction;                                    // 0x6001c0a0
     extern D3DCMPFUNC RendererAlphaFunction;                                    // 0x6001c0a4
     extern u32 VertexStreamStride;                                              // 0x6001c0a8
