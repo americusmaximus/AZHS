@@ -43,7 +43,7 @@ RSC=rc.exe
 # PROP Ignore_Export_Lib 0
 # PROP Target_Dir ""
 # ADD BASE CPP /nologo /MT /W3 /GX /O2 /D "WIN32" /D "NDEBUG" /D "_WINDOWS" /D "_MBCS" /D "_USRDLL" /D "DX7M_EXPORTS" /YX /FD /c
-# ADD CPP /nologo /MT /W3 /GX /O2 /I "..\..\..\Source\AZX" /I "..\..\..\SDK\DX70\Include" /D "WIN32" /D "NDEBUG" /D "_WINDOWS" /D "_MBCS" /D "_USRDLL" /D "DX7M_EXPORTS" /FD /c
+# ADD CPP /nologo /MT /W3 /GX /O2 /I "..\..\..\Source\AZX" /I "..\..\..\SDK\DX70\Include" /D "NDEBUG" /D "WIN32" /D "_WINDOWS" /D "_MBCS" /D "_USRDLL" /D "DX7M_EXPORTS" /D "SUPPORT_PALETTE_TEXTURES" /FD /c
 # SUBTRACT CPP /YX
 # ADD BASE MTL /nologo /D "NDEBUG" /mktyplib203 /win32
 # ADD MTL /nologo /D "NDEBUG" /mktyplib203 /win32
@@ -54,7 +54,7 @@ BSC32=bscmake.exe
 # ADD BSC32 /nologo
 LINK32=link.exe
 # ADD BASE LINK32 kernel32.lib user32.lib gdi32.lib winspool.lib comdlg32.lib advapi32.lib shell32.lib ole32.lib oleaut32.lib uuid.lib odbc32.lib odbccp32.lib /nologo /dll /machine:I386
-# ADD LINK32 kernel32.lib user32.lib gdi32.lib winspool.lib comdlg32.lib advapi32.lib shell32.lib ole32.lib oleaut32.lib uuid.lib odbc32.lib odbccp32.lib ddraw.lib dxguid.lib /nologo /dll /machine:I386 /out:"Release/DX7M.DLL" /libpath:"..\..\..\SDK\DX70\Lib"
+# ADD LINK32 kernel32.lib user32.lib gdi32.lib winspool.lib comdlg32.lib advapi32.lib shell32.lib ole32.lib oleaut32.lib uuid.lib odbc32.lib odbccp32.lib ddraw.lib dxguid.lib /nologo /dll /machine:I386 /out:"Release/DX7M.dll" /libpath:"..\..\..\SDK\DX70\Lib"
 # Begin Special Build Tool
 SOURCE="$(InputPath)"
 PostBuild_Cmds=..\Watcom\Release\Watcom.exe Release\DX7M.dll
@@ -74,7 +74,7 @@ PostBuild_Cmds=..\Watcom\Release\Watcom.exe Release\DX7M.dll
 # PROP Ignore_Export_Lib 0
 # PROP Target_Dir ""
 # ADD BASE CPP /nologo /MTd /W3 /Gm /GX /ZI /Od /D "WIN32" /D "_DEBUG" /D "_WINDOWS" /D "_MBCS" /D "_USRDLL" /D "DX7M_EXPORTS" /YX /FD /GZ /c
-# ADD CPP /nologo /MTd /W3 /Gm /GX /ZI /Od /I "..\..\..\Source\AZX" /I "..\..\..\SDK\DX70\Include" /D "WIN32" /D "_DEBUG" /D "_WINDOWS" /D "_MBCS" /D "_USRDLL" /D "DX7M_EXPORTS" /FD /GZ /c
+# ADD CPP /nologo /MTd /W3 /Gm /GX /ZI /Od /I "..\..\..\Source\AZX" /I "..\..\..\SDK\DX70\Include" /D "_DEBUG" /D "WIN32" /D "_WINDOWS" /D "_MBCS" /D "_USRDLL" /D "DX7M_EXPORTS" /D "SUPPORT_PALETTE_TEXTURES" /FD /GZ /c
 # SUBTRACT CPP /YX
 # ADD BASE MTL /nologo /D "_DEBUG" /mktyplib203 /win32
 # ADD MTL /nologo /D "_DEBUG" /mktyplib203 /win32
@@ -85,7 +85,7 @@ BSC32=bscmake.exe
 # ADD BSC32 /nologo
 LINK32=link.exe
 # ADD BASE LINK32 kernel32.lib user32.lib gdi32.lib winspool.lib comdlg32.lib advapi32.lib shell32.lib ole32.lib oleaut32.lib uuid.lib odbc32.lib odbccp32.lib /nologo /dll /debug /machine:I386 /pdbtype:sept
-# ADD LINK32 kernel32.lib user32.lib gdi32.lib winspool.lib comdlg32.lib advapi32.lib shell32.lib ole32.lib oleaut32.lib uuid.lib odbc32.lib odbccp32.lib ddraw.lib dxguid.lib /nologo /dll /debug /machine:I386 /out:"Debug/DX7M.DLL" /pdbtype:sept /libpath:"..\..\..\SDK\DX70\Lib"
+# ADD LINK32 kernel32.lib user32.lib gdi32.lib winspool.lib comdlg32.lib advapi32.lib shell32.lib ole32.lib oleaut32.lib uuid.lib odbc32.lib odbccp32.lib ddraw.lib dxguid.lib /nologo /dll /debug /machine:I386 /out:"Debug/DX7M.dll" /pdbtype:sept /libpath:"..\..\..\SDK\DX70\Lib"
 # Begin Special Build Tool
 SOURCE="$(InputPath)"
 PostBuild_Cmds=..\Watcom\Debug\Watcom.exe Debug\DX7M.dll
@@ -114,10 +114,6 @@ SOURCE=..\..\..\Source\R.DirectX.7.0.M\Renderer.cxx
 # End Source File
 # Begin Source File
 
-SOURCE=..\..\..\Source\R.DirectX.7.0.M\Renderer.Module.Watcom.def
-# End Source File
-# Begin Source File
-
 SOURCE=..\..\..\Source\R.DirectX.7.0.M\RendererValues.cxx
 # End Source File
 # Begin Source File
@@ -139,6 +135,10 @@ SOURCE=..\..\..\Source\R.DirectX.7.0.M\Module.hxx
 # Begin Source File
 
 SOURCE=..\..\..\Source\R.DirectX.7.0.M\Renderer.hxx
+# End Source File
+# Begin Source File
+
+SOURCE=..\..\..\Source\R.DirectX.7.0.M\Renderer.Module.Watcom.def
 # End Source File
 # Begin Source File
 
