@@ -413,6 +413,8 @@ namespace RendererModule
             return RENDERER_MODULE_FAILURE;
         }
 
+        ReleaseDC(hwnd, hdc);
+
         IDirectDraw7* instance = NULL;
         HRESULT result = DirectDrawCreateEx(NULL, (void**)&instance, IID_IDirectDraw7, NULL);
 
