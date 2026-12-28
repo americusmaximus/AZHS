@@ -282,8 +282,8 @@ namespace RendererModule
             const u16 ia = *(u16*)((addr)indexes + (addr)RendererIndexSize * (addr)(x + 0));
             const u16 ib = *(u16*)((addr)indexes + (addr)RendererIndexSize * (addr)(x + 1));
 
-            RVX* a = (RVX*)((addr)vertexes + (addr)RendererVertexSize * (addr)ia);
-            RVX* b = (RVX*)((addr)vertexes + (addr)RendererVertexSize * (addr)ib);
+            RVX* a = (RVX*)((addr)vertexes + (addr)RendererLineVertexSize * (addr)ia);
+            RVX* b = (RVX*)((addr)vertexes + (addr)RendererLineVertexSize * (addr)ib);
 
             DrawSprite(a, b);
         }
