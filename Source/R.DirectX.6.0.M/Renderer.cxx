@@ -512,7 +512,12 @@ namespace RendererModule
         if (DirectDrawCreate(State.Devices.Enumeration.Identifiers.Indexes[indx], &instance, NULL) != DD_OK) { return FALSE; }
 
         IDirectDraw4* dd = NULL;
-        if (instance->QueryInterface(IID_IDirectDraw4, (void**)&dd) != DD_OK) { return FALSE; }
+        if (instance->QueryInterface(IID_IDirectDraw4, (void**)&dd) != DD_OK)
+        {
+            instance->Release();
+
+            return FALSE;
+        }
 
         instance->Release();
 
