@@ -1279,7 +1279,7 @@ namespace RendererModule
 
         State.Device.Capabilities.IsDepthBufferRemovalAvailable = AcquireRendererDeviceDepthBufferRemovalCapabilities();
 
-        if ((State.Device.Capabilities.RendererDeviceDepthBits & RENDERER_MODULE_DEPTH_BIT_MASK_32_BIT) == 0)
+        if ((State.Device.Capabilities.RendererDepthBits & RENDERER_MODULE_DEPTH_BIT_MASK_32_BIT) == 0)
         {
             if ((State.Device.Capabilities.RendererDepthBits & RENDERER_MODULE_DEPTH_BIT_MASK_24_BIT) == 0)
             {
