@@ -65,7 +65,7 @@ SOFTWARE.
 #define MAX_RENDERER_SAVE_STATE_COUNT               256 /* ORIGINAL: 120 */
 #define MAX_UNKNOWN_COUNT                           (MAX_ACTIVE_UNKNOWN_COUNT + 2)
 #define MAX_USABLE_TEXTURE_FORMAT_COUNT             (MAX_ACTIVE_USABLE_TEXTURE_FORMAT_COUNT + 2)
-#define MAX_VERTEX_COUNT                            32768
+#define MAX_VERTEX_COUNT                            32768 /* ORIGINAL: 1024 */
 #define MAX_WINDOW_COUNT                            65536
 #define MIN_DEVICE_AVAILABLE_VIDEO_MEMORY           (16 * 1024 * 1024) /* ORIGINAL: 0x200000 (2 MB) */
 #define MIN_WINDOW_INDEX                            8
